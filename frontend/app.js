@@ -1,4 +1,4 @@
-const API_BASE_URL = "https://viddownyload-be.onrender.com/";
+const API_BASE_URL = "https://viddownyload-be.onrender.com";
 
 const form = document.querySelector("#download-form");
 const urlInput = document.querySelector("#video-url");
