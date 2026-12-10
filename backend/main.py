@@ -188,8 +188,12 @@ async def download_video(payload: DownloadRequest, background_tasks: BackgroundT
             detail = "This video exceeds the 1 GB download limit."
         elif "timed out" in message.lower() or "timeout" in message.lower():
             detail = "The source took too long to respond. Please try again."
+        elif "This video is unavailable" in message or "video unavailable" in message.lower():
+            detail = "This video is unavailable, private, removed, or restricted in your region."
+        elif "Sign in" in message or "login required" in message.lower():
+            detail = "The source requires login. Add a valid cookies file to the backend or try a public link."
         else:
-            detail = "The download failed. The link may be unavailable or unsupported."
+            detail = f"Downloader error: {message[:300]}"
         raise HTTPException(status_code=422, detail=detail) from error
     finally:
         if cookie_file:
