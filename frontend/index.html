@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101210">
+    <meta name="description" content="Prepare an authorized video download with your preferred quality and audio settings.">
+    <title>FrameDrop | Video download</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="wordmark" href="./" aria-label="FrameDrop home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>framedrop</span>
+        </a>
+        <span class="service-state"><span class="state-dot"></span> Ready when you are</span>
+      </header>
+
+      <section class="workspace" aria-labelledby="page-title">
+        <div class="intro">
+          <p class="eyebrow">A better way to keep what matters</p>
+          <h1 id="page-title">Your video,<br><span>your settings.</span></h1>
+          <p class="intro-copy">Save a video you have permission to download. Choose the quality that fits the moment.</p>
+        </div>
+
+        <form class="download-panel" id="download-form" novalidate>
+          <label class="field-label" for="video-url">Video URL</label>
+          <div class="url-entry" id="url-entry">
+            <span class="link-symbol" aria-hidden="true">↗</span>
+            <input id="video-url" name="url" type="url" placeholder="Paste a video link here" autocomplete="url" required>
+            <button class="paste-button" id="paste-button" type="button">Paste</button>
+          </div>
+
+          <div class="settings-grid">
+            <div class="setting">
+              <label class="field-label" for="quality">Video quality</label>
+              <select id="quality" name="quality">
+                <option value="best">Best available</option>
+                <option value="2160">2160p · 4K</option>
+                <option value="1440">1440p · 2K</option>
+                <option value="1080">1080p · Full HD</option>
+                <option value="720">720p · HD</option>
+                <option value="480">480p</option>
+                <option value="360">360p</option>
+                <option value="audio">Audio only · MP3</option>
+              </select>
+            </div>
+            <div class="setting" id="fps-setting">
+              <label class="field-label" for="fps">Frame rate</label>
+              <select id="fps" name="fps">
+                <option value="source">Auto · source FPS</option>
+                <option value="60">Up to 60 FPS</option>
+                <option value="30">Up to 30 FPS</option>
+                <option value="24">Up to 24 FPS</option>
+              </select>
+            </div>
+            <div class="setting" id="bitrate-setting">
+              <label class="field-label" for="audio-bitrate">Audio bitrate</label>
+              <select id="audio-bitrate" name="audio_bitrate">
+                <option value="320">320 kbps</option>
+                <option value="256">256 kbps</option>
+                <option value="192" selected>192 kbps</option>
+                <option value="128">128 kbps</option>
+                <option value="96">96 kbps</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="notice" role="note">
+            <span class="notice-mark" aria-hidden="true">i</span>
+            <p>Only download videos you own or have permission to save. Some sites may not allow downloading.</p>
+          </div>
+
+          <div class="alert" id="alert" role="alert" hidden></div>
+
+          <button class="download-button" id="download-button" type="submit">
+            <span class="button-label">Download video</span>
+            <span class="button-arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <section class="progress" id="progress" aria-live="polite" hidden>
+            <div class="progress-heading">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="progress-message">Connecting to the cloud server...</span>
+            </div>
+            <div class="progress-track"><span id="progress-fill"></span></div>
+          </section>
+        </form>
+
+        <footer class="page-footer">
+          <span>Made for the moments worth keeping.</span>
+          <span class="footer-dot" aria-hidden="true">·</span>
+          <span>MP4 &amp; MP3</span>
+        </footer>
+      </section>
+    </main>
+  </body>
+</html>

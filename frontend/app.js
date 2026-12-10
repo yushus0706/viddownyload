@@ -1,0 +1,159 @@
+const API_BASE_URL = "http://localhost:8000";
+
+const form = document.querySelector("#download-form");
+const urlInput = document.querySelector("#video-url");
+const pasteButton = document.querySelector("#paste-button");
+const qualitySelect = document.querySelector("#quality");
+const fpsSelect = document.querySelector("#fps");
+const bitrateSelect = document.querySelector("#audio-bitrate");
+const fpsSetting = document.querySelector("#fps-setting");
+const bitrateSetting = document.querySelector("#bitrate-setting");
+const downloadButton = document.querySelector("#download-button");
+const buttonLabel = document.querySelector(".button-label");
+const alertBanner = document.querySelector("#alert");
+const progress = document.querySelector("#progress");
+const progressMessage = document.querySelector("#progress-message");
+const progressFill = document.querySelector("#progress-fill");
+
+let progressTimer;
+
+function showError(message) {
+  alertBanner.textContent = message;
+  alertBanner.hidden = false;
+}
+
+function clearError() {
+  alertBanner.textContent = "";
+  alertBanner.hidden = true;
+}
+
+function setBusy(isBusy) {
+  downloadButton.disabled = isBusy;
+  pasteButton.disabled = isBusy;
+  buttonLabel.textContent = isBusy ? "Preparing your download..." : "Download video";
+  progress.hidden = !isBusy;
+}
+
+function validateUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return ["http:", "https:"].includes(parsed.protocol) && Boolean(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
+function updateAudioMode() {
+  const audioOnly = qualitySelect.value === "audio";
+  fpsSelect.disabled = audioOnly;
+  fpsSetting.setAttribute("aria-disabled", String(audioOnly));
+  bitrateSelect.disabled = audioOnly;
+  bitrateSetting.setAttribute("aria-disabled", String(audioOnly));
+}
+
+function filenameFromResponse(response, fallback) {
+  const disposition = response.headers.get("content-disposition") || "";
+  const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  if (encoded) {
+    try { return decodeURIComponent(encoded); } catch { return fallback; }
+  }
+  return disposition.match(/filename="?([^";]+)"?/i)?.[1] || fallback;
+}
+
+pasteButton.addEventListener("click", async () => {
+  clearError();
+  try {
+    const value = await navigator.clipboard.readText();
+    if (!value) throw new Error("Your clipboard is empty.");
+    urlInput.value = value.trim();
+    urlInput.focus();
+  } catch {
+    showError("Clipboard access was unavailable. Paste your video link into the field instead.");
+    urlInput.focus();
+  }
+});
+
+qualitySelect.addEventListener("change", updateAudioMode);
+updateAudioMode();
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearError();
+
+  const url = urlInput.value.trim();
+  if (!validateUrl(url)) {
+    showError("Enter a valid video link beginning with http:// or https://.");
+    urlInput.focus();
+    return;
+  }
+
+  setBusy(true);
+  progressMessage.textContent = "Waking up cloud server...";
+  progressFill.style.width = "12%";
+  const messages = [
+    [4500, "Fetching and processing streams with FFmpeg...", "44%"],
+    [18000, "Still working on your video...", "72%"],
+    [60000, "Preparing your download...", "88%"],
+  ];
+  progressTimer = setTimeout(() => {
+    progressMessage.textContent = "Fetching and processing streams with FFmpeg...";
+    progressFill.style.width = "34%";
+  }, 1600);
+  const messageTimers = messages.map(([delay, message, width]) => setTimeout(() => {
+    progressMessage.textContent = message;
+    progressFill.style.width = width;
+  }, delay));
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20 * 60 * 1000);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/download`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url,
+        quality: qualitySelect.value,
+        fps: fpsSelect.value,
+        audio_bitrate: bitrateSelect.value,
+      }),
+      signal: controller.signal,
+    });
+
+    if (!response.ok) {
+      let detail = "The download could not be completed. Check the link and try again.";
+      try {
+        const payload = await response.json();
+        if (typeof payload.detail === "string") detail = payload.detail;
+      } catch { /* The server may return a non-JSON error page. */ }
+      throw new Error(detail);
+    }
+
+    progressMessage.textContent = "Preparing your download...";
+    progressFill.style.width = "100%";
+    const blob = await response.blob();
+    const extension = qualitySelect.value === "audio" ? "mp3" : "mp4";
+    const filename = filenameFromResponse(response, `framedrop-${Date.now()}.${extension}`);
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(objectUrl);
+  } catch (error) {
+    if (error.name === "AbortError") {
+      showError("The server took too long to respond. It may be waking up; please try again.");
+    } else if (error instanceof TypeError) {
+      showError("Could not reach the download server. Check that the backend is online and API_BASE_URL is configured.");
+    } else {
+      showError(error.message || "Something went wrong while preparing your download.");
+    }
+  } finally {
+    clearTimeout(timeout);
+    clearTimeout(progressTimer);
+    messageTimers.forEach(clearTimeout);
+    setBusy(false);
+  }
+});

@@ -1,0 +1,196 @@
+import base64
+import ipaddress
+import logging
+import os
+import shutil
+import socket
+import subprocess
+import tempfile
+import uuid
+from pathlib import Path
+from urllib.parse import urlparse
+
+import yt_dlp
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field, HttpUrl, field_validator
+from starlette.concurrency import run_in_threadpool
+
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+logger = logging.getLogger("framedrop")
+
+app = FastAPI(title="FrameDrop API", version="1.0.0")
+
+configured_origins = os.getenv(
+    "FRONTEND_ORIGINS", "http://localhost:5500,http://127.0.0.1:5500"
+)
+allowed_origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",") if origin.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+QUALITY_HEIGHTS = {"2160": 2160, "1440": 1440, "1080": 1080, "720": 720, "480": 480, "360": 360}
+ALLOWED_FPS = {"source", "60", "30", "24"}
+ALLOWED_BITRATES = {"320", "256", "192", "128", "96"}
+MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024
+
+
+class DownloadRequest(BaseModel):
+    url: HttpUrl
+    quality: str = Field(pattern=r"^(best|2160|1440|1080|720|480|360|audio)$")
+    fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
+    audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
+
+    @field_validator("url")
+    @classmethod
+    def require_public_http_url(cls, value: HttpUrl) -> HttpUrl:
+        parsed = urlparse(str(value))
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ValueError("Only public HTTP and HTTPS video URLs are supported.")
+        if parsed.username or parsed.password:
+            raise ValueError("URLs containing credentials are not supported.")
+        hostname = parsed.hostname.rstrip(".").lower()
+        if hostname in {"localhost", "localhost.localdomain"} or hostname.endswith(".local"):
+            raise ValueError("Local network URLs are not supported.")
+        try:
+            addresses = {ipaddress.ip_address(hostname)}
+        except ValueError:
+            try:
+                addresses = {
+                    ipaddress.ip_address(result[4][0])
+                    for result in socket.getaddrinfo(hostname, None, type=socket.SOCK_STREAM)
+                }
+            except (OSError, ValueError):
+                raise ValueError("The video host could not be resolved.") from None
+        if not addresses or any(not address.is_global for address in addresses):
+            raise ValueError("Only publicly accessible video hosts are supported.")
+        return value
+
+
+@app.get("/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+def build_format_selector(quality: str, fps: str) -> str:
+    height_filter = f"[height<={QUALITY_HEIGHTS[quality]}]" if quality in QUALITY_HEIGHTS else ""
+    fps_filter = f"[fps<={fps}]" if fps != "source" else ""
+    return f"bestvideo{height_filter}{fps_filter}+bestaudio/best{height_filter}{fps_filter}"
+
+
+def prepare_cookie_file() -> str | None:
+    secret_path = Path("/etc/secrets/cookies.txt")
+    source_path: Path | None = secret_path if secret_path.is_file() else None
+
+    encoded_cookies = os.getenv("COOKIES_BASE64")
+    if source_path is None and encoded_cookies:
+        source_path = Path("/tmp/source_cookies.txt")
+        try:
+            cookie_bytes = base64.b64decode("".join(encoded_cookies.split()), validate=True)
+        except Exception as error:
+            raise ValueError("COOKIES_BASE64 is not valid Base64 data.") from error
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+        source_path.write_bytes(cookie_bytes)
+        source_path.chmod(0o600)
+
+    if source_path is None:
+        return None
+
+    temp_path = Path(f"/tmp/cookies_{uuid.uuid4().hex}.txt")
+    temp_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        shutil.copyfile(source_path, temp_path)
+        temp_path.chmod(0o600)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        raise
+
+    if source_path == Path("/tmp/source_cookies.txt"):
+        source_path.unlink(missing_ok=True)
+
+    return str(temp_path)
+
+
+def process_download(request: DownloadRequest, workdir: Path, cookie_file: str | None) -> tuple[Path, str]:
+    source_template = str(workdir / "source.%(ext)s")
+    is_audio = request.quality == "audio"
+    options = {
+        "format": "bestaudio/best" if is_audio else build_format_selector(request.quality, request.fps),
+        "outtmpl": source_template,
+        "merge_output_format": "mkv",
+        "noplaylist": True,
+        "quiet": True,
+        "no_warnings": True,
+        "socket_timeout": 20,
+        "retries": 2,
+        "max_filesize": MAX_DOWNLOAD_BYTES,
+        "restrictfilenames": True,
+    }
+    if cookie_file:
+        options["cookiefile"] = cookie_file
+
+    with yt_dlp.YoutubeDL(options) as downloader:
+        downloader.download([str(request.url)])
+
+    candidates = [
+        path for path in workdir.glob("source.*")
+        if path.is_file() and not path.name.endswith((".part", ".ytdl"))
+    ]
+    if not candidates:
+        raise RuntimeError("The source video was not produced by the downloader.")
+    source = max(candidates, key=lambda path: path.stat().st_size)
+    output = workdir / ("download.mp3" if is_audio else "download.mp4")
+
+    command = ["ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(source)]
+    if is_audio:
+        command.extend(["-map", "0:a:0", "-vn", "-codec:a", "libmp3lame", "-b:a", f"{request.audio_bitrate}k"])
+    else:
+        command.extend([
+            "-map", "0:v:0", "-map", "0:a:0?", "-c:v", "copy", "-c:a", "aac",
+            "-b:a", f"{request.audio_bitrate}k", "-movflags", "+faststart",
+        ])
+    command.extend(["-f", "mp3" if is_audio else "mp4", str(output)])
+    result = subprocess.run(command, capture_output=True, text=True, timeout=600, check=False)
+    if result.returncode:
+        logger.error("FFmpeg processing failed: %s", result.stderr[-2000:])
+        raise RuntimeError("The downloaded streams could not be converted to the requested format.")
+    return output, "audio/mpeg" if is_audio else "video/mp4"
+
+
+@app.post("/api/download")
+async def download_video(payload: DownloadRequest, background_tasks: BackgroundTasks) -> FileResponse:
+    workdir = Path(tempfile.mkdtemp(prefix=f"framedrop-{uuid.uuid4().hex}-", dir="/tmp"))
+    cookie_file: str | None = None
+    try:
+        cookie_file = prepare_cookie_file()
+        output, media_type = await run_in_threadpool(process_download, payload, workdir, cookie_file)
+        background_tasks.add_task(shutil.rmtree, workdir, ignore_errors=True)
+        return FileResponse(
+            path=output,
+            media_type=media_type,
+            filename=output.name,
+            background=background_tasks,
+        )
+    except Exception as error:
+        shutil.rmtree(workdir, ignore_errors=True)
+        logger.exception("Download request failed")
+        if isinstance(error, HTTPException):
+            raise
+        message = str(error)
+        if "Unsupported URL" in message or "not a valid URL" in message:
+            detail = "This site or link is not supported."
+        elif "max-filesize" in message.lower() or "file is larger" in message.lower():
+            detail = "This video exceeds the 1 GB download limit."
+        elif "timed out" in message.lower() or "timeout" in message.lower():
+            detail = "The source took too long to respond. Please try again."
+        else:
+            detail = "The download failed. The link may be unavailable or unsupported."
+        raise HTTPException(status_code=422, detail=detail) from error
+    finally:
+        if cookie_file:
+            Path(cookie_file).unlink(missing_ok=True)
