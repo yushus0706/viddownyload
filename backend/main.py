@@ -23,8 +23,7 @@ logger = logging.getLogger("framedrop")
 app = FastAPI(title="FrameDrop API", version="1.0.0")
 
 configured_origins = os.getenv(
-    "FRONTEND_ORIGINS", "https://yushus0706.github.io
-0"
+    "FRONTEND_ORIGINS", "https://yushus0706.github.io"
 )
 allowed_origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",") if origin.strip()]
 app.add_middleware(
