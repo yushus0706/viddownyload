@@ -6,21 +6,24 @@ import shutil
 import socket
 import subprocess
 import tempfile
+from collections import deque
+from threading import Lock
+from time import monotonic
 import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
 import yt_dlp
-from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 from starlette.concurrency import run_in_threadpool
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
-logger = logging.getLogger("framedrop")
+logger = logging.getLogger("yyyclips")
 
-app = FastAPI(title="FrameDrop API", version="1.0.0")
+app = FastAPI(title="yyyclips API", version="1.0.0")
 
 configured_origins = os.getenv(
     "FRONTEND_ORIGINS", "https://yushus0706.github.io"
@@ -38,6 +41,11 @@ QUALITY_HEIGHTS = {"2160": 2160, "1440": 1440, "1080": 1080, "720": 720, "480": 
 ALLOWED_FPS = {"source", "60", "30", "24"}
 ALLOWED_BITRATES = {"320", "256", "192", "128", "96"}
 MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024
+DOWNLOADS_PER_IP = 5
+DOWNLOAD_WINDOW_SECONDS = 24 * 60 * 60
+_download_attempts: dict[str, deque[float]] = {}
+_download_attempts_lock = Lock()
+_last_attempts_cleanup = 0.0
 
 
 class DownloadRequest(BaseModel):
@@ -116,6 +124,35 @@ def prepare_cookie_file() -> str | None:
     return str(temp_path)
 
 
+def reserve_download_slot(client_ip: str) -> None:
+    global _last_attempts_cleanup
+    now = monotonic()
+    cutoff = now - DOWNLOAD_WINDOW_SECONDS
+
+    with _download_attempts_lock:
+        if now - _last_attempts_cleanup >= 300:
+            for tracked_ip, attempts in list(_download_attempts.items()):
+                while attempts and attempts[0] <= cutoff:
+                    attempts.popleft()
+                if not attempts:
+                    del _download_attempts[tracked_ip]
+            _last_attempts_cleanup = now
+
+        attempts = _download_attempts.setdefault(client_ip, deque())
+        while attempts and attempts[0] <= cutoff:
+            attempts.popleft()
+
+        if len(attempts) >= DOWNLOADS_PER_IP:
+            retry_after = max(1, int(attempts[0] + DOWNLOAD_WINDOW_SECONDS - now) + 1)
+            raise HTTPException(
+                status_code=429,
+                detail="Download limit reached: 5 downloads per IP every 24 hours. Please try again later.",
+                headers={"Retry-After": str(retry_after)},
+            )
+
+        attempts.append(now)
+
+
 def process_download(request: DownloadRequest, workdir: Path, cookie_file: str | None) -> tuple[Path, str]:
     source_template = str(workdir / "source.%(ext)s")
     is_audio = request.quality == "audio"
@@ -144,7 +181,7 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
     if not candidates:
         raise RuntimeError("The source video was not produced by the downloader.")
     source = max(candidates, key=lambda path: path.stat().st_size)
-    output = workdir / ("download.mp3" if is_audio else "download.mp4")
+    output = workdir / ("yyy-download.mp3" if is_audio else "yyy-download.mp4")
 
     command = ["ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(source)]
     if is_audio:
@@ -163,8 +200,11 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
 
 
 @app.post("/api/download")
-async def download_video(payload: DownloadRequest, background_tasks: BackgroundTasks) -> FileResponse:
-    workdir = Path(tempfile.mkdtemp(prefix=f"framedrop-{uuid.uuid4().hex}-", dir="/tmp"))
+async def download_video(payload: DownloadRequest, background_tasks: BackgroundTasks, request: Request) -> FileResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    logger.info("Download request from client_ip=%s", client_ip)
+    reserve_download_slot(client_ip)
+    workdir = Path(tempfile.mkdtemp(prefix=f"yyy-download-{uuid.uuid4().hex}-", dir="/tmp"))
     cookie_file: str | None = None
     try:
         cookie_file = prepare_cookie_file()

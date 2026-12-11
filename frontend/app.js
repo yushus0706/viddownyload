@@ -14,8 +14,30 @@ const alertBanner = document.querySelector("#alert");
 const progress = document.querySelector("#progress");
 const progressMessage = document.querySelector("#progress-message");
 const progressFill = document.querySelector("#progress-fill");
+const mysteryButton = document.querySelector("#mystery-button");
+const easterEggMessage = document.querySelector("#easter-egg-message");
 
 let progressTimer;
+let easterEggClicks = 0;
+let easterEggTimer;
+let easterEggFadeTimer;
+
+mysteryButton.addEventListener("click", () => {
+  const messages = ["Shawty, you curious?", "Relax, lady."];
+  clearTimeout(easterEggTimer);
+  clearTimeout(easterEggFadeTimer);
+  easterEggMessage.classList.remove("is-fading");
+  easterEggMessage.textContent = messages[easterEggClicks % messages.length];
+  easterEggMessage.hidden = false;
+  easterEggClicks += 1;
+  easterEggTimer = setTimeout(() => {
+    easterEggMessage.classList.add("is-fading");
+    easterEggFadeTimer = setTimeout(() => {
+      easterEggMessage.hidden = true;
+      easterEggMessage.classList.remove("is-fading");
+    }, 180);
+  }, 1200);
+});
 
 function showError(message) {
   alertBanner.textContent = message;
@@ -133,7 +155,7 @@ form.addEventListener("submit", async (event) => {
     progressFill.style.width = "100%";
     const blob = await response.blob();
     const extension = qualitySelect.value === "audio" ? "mp3" : "mp4";
-    const filename = filenameFromResponse(response, `framedrop-${Date.now()}.${extension}`);
+    const filename = filenameFromResponse(response, `yyy-download.${extension}`);
     const objectUrl = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = objectUrl;

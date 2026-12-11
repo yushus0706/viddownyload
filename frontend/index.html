@@ -3,30 +3,32 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#101210">
+    <meta name="theme-color" content="#000000">
     <meta name="description" content="Prepare an authorized video download with your preferred quality and audio settings.">
-    <title>FrameDrop | Video download</title>
+    <title>yyyclips | Video download</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@1,500;1,600;1,700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="app.js" defer></script>
   </head>
   <body>
     <main class="shell">
       <header class="topbar">
-        <a class="wordmark" href="./" aria-label="FrameDrop home">
-          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
-          <span>framedrop</span>
+        <a class="wordmark" href="./" aria-label="yyyclips home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>yyyclips</span>
         </a>
-        <span class="service-state"><span class="state-dot"></span> Ready when you are</span>
+        <div class="topbar-actions">
+          <span class="service-state"><span class="state-dot"></span> Ready when you are</span>
+          <button class="mystery-button" id="mystery-button" type="button" aria-label="Reveal a little surprise" title="Psst...">✦</button>
+          <span class="easter-egg-message" id="easter-egg-message" role="status" aria-live="polite" hidden></span>
+        </div>
       </header>
 
       <section class="workspace" aria-labelledby="page-title">
         <div class="intro">
-          <p class="eyebrow">A better way to keep what matters</p>
-          <h1 id="page-title">Your video,<br><span>your settings.</span></h1>
-          <p class="intro-copy">Save a video you have permission to download. Choose the quality that fits the moment.</p>
+          <h1 id="page-title">Download whatever you want</h1>
         </div>
 
         <form class="download-panel" id="download-form" novalidate>
@@ -77,6 +79,8 @@
             <p>Only download videos you own or have permission to save. Some sites may not allow downloading.</p>
           </div>
 
+          <p class="privacy-note">The server logs your network address and allows up to 5 downloads per IP every 24 hours.</p>
+
           <div class="alert" id="alert" role="alert" hidden></div>
 
           <button class="download-button" id="download-button" type="submit">
@@ -94,8 +98,6 @@
         </form>
 
         <footer class="page-footer">
-          <span>Made for the moments worth keeping.</span>
-          <span class="footer-dot" aria-hidden="true">·</span>
           <span>MP4 &amp; MP3</span>
         </footer>
       </section>
