@@ -124,7 +124,7 @@ def prepare_cookie_file() -> str | None:
     return str(temp_path)
 
 
-def reserve_download_slot(client_ip: str) -> None:
+def reserve_download_slot(client_ip: str) -> float:
     global _last_attempts_cleanup
     now = monotonic()
     cutoff = now - DOWNLOAD_WINDOW_SECONDS
@@ -151,6 +151,20 @@ def reserve_download_slot(client_ip: str) -> None:
             )
 
         attempts.append(now)
+        return now
+
+
+def release_download_slot(client_ip: str, attempt: float) -> None:
+    with _download_attempts_lock:
+        attempts = _download_attempts.get(client_ip)
+        if attempts is None:
+            return
+        try:
+            attempts.remove(attempt)
+        except ValueError:
+            return
+        if not attempts:
+            del _download_attempts[client_ip]
 
 
 def process_download(request: DownloadRequest, workdir: Path, cookie_file: str | None) -> tuple[Path, str]:
@@ -203,7 +217,7 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
 async def download_video(payload: DownloadRequest, background_tasks: BackgroundTasks, request: Request) -> FileResponse:
     client_ip = request.client.host if request.client else "unknown"
     logger.info("Download request from client_ip=%s", client_ip)
-    reserve_download_slot(client_ip)
+    attempt = reserve_download_slot(client_ip)
     workdir = Path(tempfile.mkdtemp(prefix=f"yyy-download-{uuid.uuid4().hex}-", dir="/tmp"))
     cookie_file: str | None = None
     try:
@@ -218,6 +232,7 @@ async def download_video(payload: DownloadRequest, background_tasks: BackgroundT
         )
     except Exception as error:
         shutil.rmtree(workdir, ignore_errors=True)
+        release_download_slot(client_ip, attempt)
         logger.exception("Download request failed")
         if isinstance(error, HTTPException):
             raise
