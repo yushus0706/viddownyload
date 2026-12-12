@@ -6,7 +6,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY backend/refresh-trigger.txt /tmp/refresh-trigger.txt
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg ca-certificates \
+  && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl unzip \
+  && curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -191,6 +191,7 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
         "verbose": True,
         "quiet": False,
         "no_warnings": False,
+        "js_runtimes": {"deno": {}},
         "socket_timeout": 20,
         "retries": 2,
         "max_filesize": MAX_DOWNLOAD_BYTES,
