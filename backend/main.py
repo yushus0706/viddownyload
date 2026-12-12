@@ -23,6 +23,8 @@ from starlette.concurrency import run_in_threadpool
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("yyyclips")
+yt_dlp_logger = logging.getLogger("yt_dlp")
+yt_dlp_logger.setLevel(logging.DEBUG)
 OWNER_BYPASS_TOKEN = os.getenv("OWNER_BYPASS_TOKEN", "")
 
 app = FastAPI(title="yyyclips API", version="1.0.0")
@@ -185,8 +187,10 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
         "outtmpl": source_template,
         "merge_output_format": "mkv",
         "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
+        "logger": yt_dlp_logger,
+        "verbose": True,
+        "quiet": False,
+        "no_warnings": False,
         "socket_timeout": 20,
         "retries": 2,
         "max_filesize": MAX_DOWNLOAD_BYTES,
