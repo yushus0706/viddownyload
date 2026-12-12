@@ -8,6 +8,7 @@ const fpsSelect = document.querySelector("#fps");
 const bitrateSelect = document.querySelector("#audio-bitrate");
 const fpsSetting = document.querySelector("#fps-setting");
 const bitrateSetting = document.querySelector("#bitrate-setting");
+const ownerKeyInput = document.querySelector("#owner-key");
 const downloadButton = document.querySelector("#download-button");
 const buttonLabel = document.querySelector(".button-label");
 const alertBanner = document.querySelector("#alert");
@@ -130,9 +131,13 @@ form.addEventListener("submit", async (event) => {
   const timeout = setTimeout(() => controller.abort(), 20 * 60 * 1000);
 
   try {
+    const headers = { "Content-Type": "application/json" };
+    const ownerKey = ownerKeyInput.value.trim();
+    if (ownerKey) headers["X-Owner-Key"] = ownerKey;
+
     const response = await fetch(`${API_BASE_URL}/api/download`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({
         url,
         quality: qualitySelect.value,

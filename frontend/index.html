@@ -79,7 +79,13 @@
             <p>Only download videos you own or have permission to save. Some sites may not allow downloading.</p>
           </div>
 
-          <p class="privacy-note">The server logs your network address and allows up to 5 downloads per IP every 24 hours.</p>
+          <p class="privacy-note">Standard limit: 5 downloads per IP every 24 hours.</p>
+
+          <details class="owner-access">
+            <summary>Owner access</summary>
+            <label class="field-label" for="owner-key">Owner key</label>
+            <input id="owner-key" type="password" autocomplete="off" spellcheck="false">
+          </details>
 
           <div class="alert" id="alert" role="alert" hidden></div>
 

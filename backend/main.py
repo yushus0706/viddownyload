@@ -1,4 +1,5 @@
 import base64
+import hmac
 import ipaddress
 import logging
 import os
@@ -22,6 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("yyyclips")
+OWNER_BYPASS_TOKEN = os.getenv("OWNER_BYPASS_TOKEN", "")
 
 app = FastAPI(title="yyyclips API", version="1.0.0")
 
@@ -34,7 +36,7 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "X-Owner-Key"],
 )
 
 QUALITY_HEIGHTS = {"2160": 2160, "1440": 1440, "1080": 1080, "720": 720, "480": 480, "360": 360}
@@ -154,6 +156,14 @@ def reserve_download_slot(client_ip: str) -> float:
         return now
 
 
+def has_owner_access(token: str | None) -> bool:
+    return bool(
+        OWNER_BYPASS_TOKEN
+        and token
+        and hmac.compare_digest(token.encode("utf-8"), OWNER_BYPASS_TOKEN.encode("utf-8"))
+    )
+
+
 def release_download_slot(client_ip: str, attempt: float) -> None:
     with _download_attempts_lock:
         attempts = _download_attempts.get(client_ip)
@@ -216,11 +226,13 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
 @app.post("/api/download")
 async def download_video(payload: DownloadRequest, background_tasks: BackgroundTasks, request: Request) -> FileResponse:
     client_ip = request.client.host if request.client else "unknown"
-    logger.info("Download request from client_ip=%s", client_ip)
-    attempt = reserve_download_slot(client_ip)
-    workdir = Path(tempfile.mkdtemp(prefix=f"yyy-download-{uuid.uuid4().hex}-", dir="/tmp"))
+    owner_bypass = has_owner_access(request.headers.get("x-owner-key"))
+    logger.info("Download request from client_ip=%s owner_bypass=%s", client_ip, owner_bypass)
+    attempt = None if owner_bypass else reserve_download_slot(client_ip)
+    workdir: Path | None = None
     cookie_file: str | None = None
     try:
+        workdir = Path(tempfile.mkdtemp(prefix=f"yyy-download-{uuid.uuid4().hex}-", dir="/tmp"))
         cookie_file = prepare_cookie_file()
         output, media_type = await run_in_threadpool(process_download, payload, workdir, cookie_file)
         background_tasks.add_task(shutil.rmtree, workdir, ignore_errors=True)
@@ -231,8 +243,10 @@ async def download_video(payload: DownloadRequest, background_tasks: BackgroundT
             background=background_tasks,
         )
     except Exception as error:
-        shutil.rmtree(workdir, ignore_errors=True)
-        release_download_slot(client_ip, attempt)
+        if workdir is not None:
+            shutil.rmtree(workdir, ignore_errors=True)
+        if attempt is not None:
+            release_download_slot(client_ip, attempt)
         logger.exception("Download request failed")
         if isinstance(error, HTTPException):
             raise

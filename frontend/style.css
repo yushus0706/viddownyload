@@ -65,6 +65,11 @@ h1 { margin: 0; color: #c1dce4; font: italic 600 60px/1.08 "Lora", Georgia, seri
 .notice-mark { display: grid; flex: 0 0 15px; width: 15px; height: 15px; place-items: center; margin-top: 1px; border: 1px solid #607c85; border-radius: 50%; color: #a9c1c8; font: 600 10px "Space Grotesk", sans-serif; }
 .notice p { margin: 0; color: #a2b1b7; font-size: 11px; line-height: 1.55; }
 .privacy-note { margin: -8px 0 16px; color: var(--quiet); font-size: 10px; line-height: 1.5; }
+.owner-access { margin: 0 0 16px; }
+.owner-access summary { width: fit-content; color: var(--quiet); font-size: 11px; cursor: pointer; }
+.owner-access[open] summary { margin-bottom: 12px; }
+.owner-access input { width: 100%; height: 40px; padding: 0 11px; border: 1px solid var(--border); border-radius: 5px; outline: 0; color: var(--text); background: #080d10; font-size: 12px; }
+.owner-access input:focus { border-color: #86aeb8; box-shadow: 0 0 0 3px rgba(134,174,184,.12); }
 .download-button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 49px; padding: 0 15px 0 17px; border: 0; border-radius: 5px; color: var(--accent-ink); background: var(--accent); font-size: 13px; font-weight: 700; transition: background .18s, transform .18s, box-shadow .18s; }
 .download-button:hover:not(:disabled) { transform: translateY(-1px); background: #c7e8ef; box-shadow: 0 8px 26px rgba(169,212,224,.14); }
 .download-button:disabled { opacity: .65; cursor: wait; }
