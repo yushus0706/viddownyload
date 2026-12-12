@@ -232,8 +232,10 @@ async def download_video(payload: DownloadRequest, background_tasks: BackgroundT
             detail = "This video is unavailable, private, removed, or restricted in your region."
         elif "Sign in" in message or "login required" in message.lower():
             detail = "The source requires login. Add a valid cookies file to the backend or try a public link."
+        elif "failed to extract any player response" in message.lower():
+            detail = "This video source could not be processed right now. Please try again later."
         else:
-            detail = f"Downloader error: {message[:300]}"
+            detail = "The download could not be completed. Please check the link and try again."
         raise HTTPException(status_code=422, detail=detail) from error
     finally:
         if cookie_file:

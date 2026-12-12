@@ -110,15 +110,15 @@ form.addEventListener("submit", async (event) => {
   }
 
   setBusy(true);
-  progressMessage.textContent = "Waking up cloud server...";
+  progressMessage.textContent = "Connecting...";
   progressFill.style.width = "12%";
   const messages = [
-    [4500, "Fetching and processing streams with FFmpeg...", "44%"],
-    [18000, "Still working on your video...", "72%"],
-    [60000, "Preparing your download...", "88%"],
+    [4500, "Preparing your video...", "44%"],
+    [18000, "Still working...", "72%"],
+    [60000, "Finishing up...", "88%"],
   ];
   progressTimer = setTimeout(() => {
-    progressMessage.textContent = "Fetching and processing streams with FFmpeg...";
+    progressMessage.textContent = "Preparing your video...";
     progressFill.style.width = "34%";
   }, 1600);
   const messageTimers = messages.map(([delay, message, width]) => setTimeout(() => {
@@ -166,9 +166,9 @@ form.addEventListener("submit", async (event) => {
     URL.revokeObjectURL(objectUrl);
   } catch (error) {
     if (error.name === "AbortError") {
-      showError("The server took too long to respond. It may be waking up; please try again.");
+      showError("The request timed out. Please try again.");
     } else if (error instanceof TypeError) {
-      showError("Could not reach the download server. Check that the backend is online and API_BASE_URL is configured.");
+      showError("Could not connect. Please try again later.");
     } else {
       showError(error.message || "Something went wrong while preparing your download.");
     }
