@@ -187,16 +187,28 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
         "outtmpl": source_template,
         "merge_output_format": "mkv",
         "noplaylist": True,
+        "extract_flat": False,
         "logger": yt_dlp_logger,
         "verbose": True,
         "quiet": False,
         "no_warnings": False,
         "js_runtimes": {"deno": {}},
         "socket_timeout": 20,
-        "retries": 2,
+        "retries": 3,
+        "extractor_retries": 3,
+        "fragment_retries": 5,
+        "skip_unavailable_fragments": True,
         "max_filesize": MAX_DOWNLOAD_BYTES,
         "restrictfilenames": True,
+        "http_headers": {
+            "Accept-Language": "en-US,en;q=0.9",
+        },
     }
+    try:
+        import curl_cffi  # type: ignore
+        options["impersonate"] = "chrome"
+    except ImportError:
+        logger.info("curl-cffi is unavailable; using yt-dlp's standard HTTP client")
     if cookie_file:
         options["cookiefile"] = cookie_file
 
@@ -256,8 +268,18 @@ async def download_video(payload: DownloadRequest, background_tasks: BackgroundT
         if isinstance(error, HTTPException):
             raise
         message = str(error)
+        source_url = str(payload.url).lower()
         if "Unsupported URL" in message or "not a valid URL" in message:
-            detail = "This site or link is not supported."
+            detail = "This site or link is not supported by the available extractor."
+        elif "patreon.com" in source_url and ("Sign in" in message or "login required" in message.lower() or "private" in message.lower()):
+            detail = "This Patreon post requires a login or paid membership. Only publicly accessible posts can be downloaded unless authorized cookies are configured on the backend."
+        elif "twitter.com" in source_url or "x.com" in source_url:
+            if "login" in message.lower() or "sign in" in message.lower() or "unauthorized" in message.lower():
+                detail = "This X post could not be accessed. Try a public post URL or configure authorized X cookies on the backend."
+            else:
+                detail = "This X post is unavailable, private, removed, or restricted by the source."
+        elif ("instagram.com" in source_url or "tiktok.com" in source_url) and ("login" in message.lower() or "sign in" in message.lower() or "private" in message.lower()):
+            detail = "This post is private or requires login. Try a public link or configure authorized cookies on the backend."
         elif "max-filesize" in message.lower() or "file is larger" in message.lower():
             detail = "This video exceeds the 1 GB download limit."
         elif "timed out" in message.lower() or "timeout" in message.lower():
