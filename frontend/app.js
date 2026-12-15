@@ -23,6 +23,55 @@ let easterEggClicks = 0;
 let easterEggTimer;
 let easterEggFadeTimer;
 
+const appearanceMenu = document.querySelector("#appearance-menu");
+const paletteButtons = [...document.querySelectorAll(".palette-option")];
+const defaultPaletteButton = document.querySelector("#default-palette");
+const themeButton = document.querySelector("#theme-button");
+const themeIcon = document.querySelector("#theme-icon");
+const themeLabel = document.querySelector("#theme-label");
+
+function applyAppearance() {
+  const savedPalette = localStorage.getItem("yyyclips-palette") || "1";
+  const savedTheme = localStorage.getItem("yyyclips-theme") || "dark";
+
+  document.body.dataset.palette = savedPalette;
+  document.body.dataset.theme = savedTheme;
+  paletteButtons.forEach((button) => {
+    const selected = button.dataset.palette === savedPalette;
+    button.classList.toggle("is-selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  const isDark = savedTheme === "dark";
+  themeIcon.textContent = isDark ? "☾" : "☀";
+  themeLabel.textContent = isDark ? "Dark mode" : "Light mode";
+  themeButton.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} mode`);
+}
+
+paletteButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    localStorage.setItem("yyyclips-palette", button.dataset.palette);
+    applyAppearance();
+  });
+});
+
+defaultPaletteButton.addEventListener("click", () => {
+  localStorage.setItem("yyyclips-palette", "1");
+  localStorage.setItem("yyyclips-theme", "dark");
+  applyAppearance();
+});
+
+themeButton.addEventListener("click", () => {
+  const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("yyyclips-theme", nextTheme);
+  applyAppearance();
+});
+
+document.addEventListener("click", (event) => {
+  if (appearanceMenu.open && !appearanceMenu.contains(event.target)) appearanceMenu.open = false;
+});
+
+applyAppearance();
+
 mysteryButton.addEventListener("click", () => {
   const messages = ["Shawty, you curious?", "Relax, lady."];
   clearTimeout(easterEggTimer);
