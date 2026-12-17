@@ -248,16 +248,26 @@ form.addEventListener("submit", async (event) => {
     if (ownerKey) headers["X-Owner-Key"] = ownerKey;
 
     if (isPreviewRequest) {
-      const response = await fetch(`${API_BASE_URL}/api/preview`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-      if (!response.ok) {
-        throw new Error(await responseError(response, "Could not load a preview for this link."));
+      const previewController = new AbortController();
+      const previewTimeout = setTimeout(() => previewController.abort(), 20_000);
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/preview`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url }),
+          signal: previewController.signal,
+        });
+        if (response.ok) {
+          showPreview(await response.json(), url);
+          return;
+        }
+      } catch {
+        // A preview failure should not prevent a direct download attempt.
+      } finally {
+        clearTimeout(previewTimeout);
       }
-      showPreview(await response.json(), url);
-      return;
+      progressMessage.textContent = "Preview unavailable. Trying the download directly...";
+      progressFill.style.width = "24%";
     }
 
     progressMessage.textContent = "Connecting...";

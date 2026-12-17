@@ -255,6 +255,11 @@ def extract_video_preview(url: str, cookie_file: str | None) -> dict[str, str | 
     }
     if cookie_file:
         options["cookiefile"] = cookie_file
+    try:
+        import curl_cffi  # type: ignore
+        options["impersonate"] = "chrome"
+    except ImportError:
+        logger.info("curl-cffi is unavailable; using yt-dlp's standard HTTP client for preview")
 
     with yt_dlp.YoutubeDL(options) as downloader:
         info = downloader.extract_info(url, download=False)
