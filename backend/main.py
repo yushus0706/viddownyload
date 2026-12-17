@@ -52,11 +52,8 @@ _download_attempts_lock = Lock()
 _last_attempts_cleanup = 0.0
 
 
-class DownloadRequest(BaseModel):
+class PreviewRequest(BaseModel):
     url: HttpUrl
-    quality: str = Field(pattern=r"^(best|2160|1440|1080|720|480|360|audio)$")
-    fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
-    audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
 
     @field_validator("url")
     @classmethod
@@ -82,6 +79,12 @@ class DownloadRequest(BaseModel):
         if not addresses or any(not address.is_global for address in addresses):
             raise ValueError("Only publicly accessible video hosts are supported.")
         return value
+
+
+class DownloadRequest(PreviewRequest):
+    quality: str = Field(pattern=r"^(best|2160|1440|1080|720|480|360|audio)$")
+    fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
+    audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
 
 
 @app.get("/health")
@@ -238,6 +241,44 @@ def process_download(request: DownloadRequest, workdir: Path, cookie_file: str |
         logger.error("FFmpeg processing failed: %s", result.stderr[-2000:])
         raise RuntimeError("The downloaded streams could not be converted to the requested format.")
     return output, "audio/mpeg" if is_audio else "video/mp4"
+
+
+def extract_video_preview(url: str, cookie_file: str | None) -> dict[str, str | int | float | None]:
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "socket_timeout": 20,
+        "js_runtimes": {"deno": {}},
+    }
+    if cookie_file:
+        options["cookiefile"] = cookie_file
+
+    with yt_dlp.YoutubeDL(options) as downloader:
+        info = downloader.extract_info(url, download=False)
+    if not info:
+        raise RuntimeError("No video information was returned by the source.")
+    return {
+        "title": info.get("title") or "Untitled video",
+        "thumbnail": info.get("thumbnail"),
+        "duration": info.get("duration"),
+        "uploader": info.get("uploader") or info.get("channel"),
+    }
+
+
+@app.post("/api/preview")
+async def preview_video(payload: PreviewRequest) -> dict[str, str | int | float | None]:
+    cookie_file: str | None = None
+    try:
+        cookie_file = prepare_cookie_file()
+        return await run_in_threadpool(extract_video_preview, str(payload.url), cookie_file)
+    except Exception as error:
+        logger.exception("Video preview request failed")
+        raise HTTPException(status_code=422, detail="Could not load a preview for this link. You can still try downloading it.") from error
+    finally:
+        if cookie_file:
+            Path(cookie_file).unlink(missing_ok=True)
 
 
 @app.post("/api/download")

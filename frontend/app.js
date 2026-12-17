@@ -16,6 +16,12 @@ const alertBanner = document.querySelector("#alert");
 const progress = document.querySelector("#progress");
 const progressMessage = document.querySelector("#progress-message");
 const progressFill = document.querySelector("#progress-fill");
+const previewButton = document.querySelector("#preview-button");
+const previewStatus = document.querySelector("#preview-status");
+const previewCard = document.querySelector("#preview-card");
+const previewThumbnail = document.querySelector("#preview-thumbnail");
+const previewTitle = document.querySelector("#preview-title");
+const previewMeta = document.querySelector("#preview-meta");
 const supportPanel = document.querySelector("#support-panel");
 const copyUpiButton = document.querySelector("#copy-upi-button");
 const mysteryButton = document.querySelector("#mystery-button");
@@ -25,6 +31,7 @@ let progressTimer;
 let easterEggClicks = 0;
 let easterEggTimer;
 let easterEggFadeTimer;
+let isPreviewing = false;
 let limitReached = false;
 
 const appearanceMenu = document.querySelector("#appearance-menu");
@@ -104,9 +111,11 @@ function clearError() {
 }
 
 function setBusy(isBusy) {
-  downloadButton.disabled = isBusy || limitReached;
-  pasteButton.disabled = isBusy;
-  urlInput.disabled = isBusy;
+  const isLocked = isBusy || isPreviewing;
+  downloadButton.disabled = isLocked || limitReached;
+  previewButton.disabled = isLocked;
+  pasteButton.disabled = isLocked;
+  urlInput.disabled = isLocked;
   buttonLabel.textContent = isBusy ? "Preparing your download..." : limitReached ? "Daily limit reached" : "Download video";
   progress.hidden = !isBusy;
 }
@@ -137,6 +146,38 @@ function filenameFromResponse(response, fallback) {
   return disposition.match(/filename="?([^";]+)"?/i)?.[1] || fallback;
 }
 
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds)) return "";
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = Math.floor(seconds % 60).toString().padStart(2, "0");
+  return hours
+    ? `${hours}:${minutes.toString().padStart(2, "0")}:${remainingSeconds}`
+    : `${minutes}:${remainingSeconds}`;
+}
+
+function showPreview(preview) {
+  previewTitle.textContent = preview.title || "Untitled video";
+  previewMeta.textContent = [preview.uploader, formatDuration(preview.duration)].filter(Boolean).join(" · ");
+
+  let thumbnailUrl;
+  try {
+    thumbnailUrl = new URL(preview.thumbnail);
+  } catch { /* Some sources do not provide a thumbnail. */ }
+  if (thumbnailUrl && ["http:", "https:"].includes(thumbnailUrl.protocol)) {
+    previewThumbnail.src = thumbnailUrl.href;
+    previewThumbnail.hidden = false;
+    previewThumbnail.onerror = () => { previewThumbnail.hidden = true; };
+  } else {
+    previewThumbnail.removeAttribute("src");
+    previewThumbnail.hidden = true;
+  }
+
+  previewStatus.hidden = true;
+  previewCard.hidden = false;
+  previewCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 async function responseError(response, fallback) {
   try {
     const payload = await response.json();
@@ -160,6 +201,51 @@ pasteButton.addEventListener("click", async () => {
 
 qualitySelect.addEventListener("change", updateAudioMode);
 updateAudioMode();
+
+previewButton.addEventListener("click", async () => {
+  clearError();
+  const url = urlInput.value.trim();
+  if (!validateUrl(url)) {
+    showError("Enter a valid video link beginning with http:// or https://.");
+    urlInput.focus();
+    return;
+  }
+
+  isPreviewing = true;
+  setBusy(false);
+  previewButton.textContent = "Loading preview...";
+  previewStatus.textContent = "Checking the video link...";
+  previewStatus.hidden = false;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/preview`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      throw new Error(await responseError(response, "Could not load a preview for this link."));
+    }
+    showPreview(await response.json());
+  } catch (error) {
+    previewStatus.hidden = true;
+    if (error.name === "AbortError") {
+      showError("Preview timed out. You can still download the video directly.");
+    } else if (error instanceof TypeError) {
+      showError("Could not connect to the preview service. You can still download the video directly.");
+    } else {
+      showError(`${error.message || "Could not load a preview."} You can still download the video directly.`);
+    }
+  } finally {
+    clearTimeout(timeout);
+    isPreviewing = false;
+    previewButton.textContent = "Preview";
+    setBusy(false);
+  }
+});
 
 copyUpiButton.addEventListener("click", async () => {
   try {
