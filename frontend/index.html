@@ -58,6 +58,15 @@
             <button class="paste-button" id="paste-button" type="button">Paste</button>
           </div>
 
+          <article class="preview-card" id="preview-card" aria-live="polite" hidden>
+            <img class="preview-thumbnail" id="preview-thumbnail" alt="Video thumbnail" referrerpolicy="no-referrer" hidden>
+            <div class="preview-details">
+              <span class="preview-kicker">Link preview</span>
+              <h2 id="preview-title"></h2>
+              <p id="preview-meta"></p>
+            </div>
+          </article>
+
           <div class="settings-grid">
             <div class="setting">
               <label class="field-label" for="quality">Video quality</label>
@@ -98,7 +107,7 @@
             <p>Supports public links from YouTube, X, TikTok, Instagram, Facebook, Patreon, Vimeo, Twitch, Reddit, and 1,000+ other yt-dlp-supported sites. Private or membership-only posts may require authorization.</p>
           </div>
 
-          <p class="privacy-note">Standard limit: 5 downloads per IP every 24 hours.</p>
+          <p class="privacy-note">5 downloads per IP every 24 hours. Previews do not count toward your limit.</p>
 
           <details class="owner-access">
             <summary>Owner access</summary>
@@ -108,8 +117,16 @@
 
           <div class="alert" id="alert" role="alert" hidden></div>
 
+          <section class="support-panel" id="support-panel" aria-labelledby="support-title" hidden>
+            <h2 id="support-title">You've reached today's limit</h2>
+            <p>Your five downloads have been used. You can support yyyclips with a voluntary UPI donation, or come back when your 24-hour limit resets.</p>
+            <a class="support-link" href="upi://pay?pa=solutionpointindia9%40okaxis&amp;pn=yyyclips&amp;cu=INR&amp;tn=Support%20yyyclips">Donate with UPI</a>
+            <p class="upi-row"><span>UPI ID <strong>solutionpointindia9@okaxis</strong></span><button class="copy-button" id="copy-upi-button" type="button">Copy</button></p>
+            <p class="support-note">Donations are not processed or verified here and do not unlock downloads automatically. Your limit resets after 24 hours.</p>
+          </section>
+
           <button class="download-button" id="download-button" type="submit">
-            <span class="button-label">Download video</span>
+            <span class="button-label">Preview video</span>
             <span class="button-arrow" aria-hidden="true">↗</span>
           </button>
 
