@@ -16,10 +16,6 @@ const alertBanner = document.querySelector("#alert");
 const progress = document.querySelector("#progress");
 const progressMessage = document.querySelector("#progress-message");
 const progressFill = document.querySelector("#progress-fill");
-const previewCard = document.querySelector("#preview-card");
-const previewThumbnail = document.querySelector("#preview-thumbnail");
-const previewTitle = document.querySelector("#preview-title");
-const previewMeta = document.querySelector("#preview-meta");
 const supportPanel = document.querySelector("#support-panel");
 const copyUpiButton = document.querySelector("#copy-upi-button");
 const mysteryButton = document.querySelector("#mystery-button");
@@ -29,7 +25,6 @@ let progressTimer;
 let easterEggClicks = 0;
 let easterEggTimer;
 let easterEggFadeTimer;
-let previewedUrl = "";
 let limitReached = false;
 
 const appearanceMenu = document.querySelector("#appearance-menu");
@@ -112,13 +107,7 @@ function setBusy(isBusy) {
   downloadButton.disabled = isBusy || limitReached;
   pasteButton.disabled = isBusy;
   urlInput.disabled = isBusy;
-  buttonLabel.textContent = isBusy
-    ? "Preparing your download..."
-    : limitReached
-      ? "Daily limit reached"
-      : previewedUrl === urlInput.value.trim()
-        ? "Download this video"
-        : "Preview video";
+  buttonLabel.textContent = isBusy ? "Preparing your download..." : limitReached ? "Daily limit reached" : "Download video";
   progress.hidden = !isBusy;
 }
 
@@ -148,36 +137,6 @@ function filenameFromResponse(response, fallback) {
   return disposition.match(/filename="?([^";]+)"?/i)?.[1] || fallback;
 }
 
-function formatDuration(seconds) {
-  if (!Number.isFinite(seconds)) return "";
-  const minutes = Math.floor(seconds / 60);
-  const remainingSeconds = Math.floor(seconds % 60).toString().padStart(2, "0");
-  return `${minutes}:${remainingSeconds}`;
-}
-
-function showPreview(preview, url) {
-  previewTitle.textContent = preview.title || "Untitled video";
-  const details = [preview.uploader, formatDuration(preview.duration)].filter(Boolean);
-  previewMeta.textContent = details.join(" · ");
-
-  let thumbnailUrl;
-  try {
-    thumbnailUrl = new URL(preview.thumbnail);
-  } catch { /* Some sources do not provide a thumbnail. */ }
-  if (thumbnailUrl && ["http:", "https:"].includes(thumbnailUrl.protocol)) {
-    previewThumbnail.src = thumbnailUrl.href;
-    previewThumbnail.hidden = false;
-    previewThumbnail.onerror = () => { previewThumbnail.hidden = true; };
-  } else {
-    previewThumbnail.removeAttribute("src");
-    previewThumbnail.hidden = true;
-  }
-
-  previewedUrl = url;
-  previewCard.hidden = false;
-  setBusy(false);
-}
-
 async function responseError(response, fallback) {
   try {
     const payload = await response.json();
@@ -202,15 +161,6 @@ pasteButton.addEventListener("click", async () => {
 qualitySelect.addEventListener("change", updateAudioMode);
 updateAudioMode();
 
-urlInput.addEventListener("input", () => {
-  if (previewedUrl && urlInput.value.trim() !== previewedUrl) {
-    previewedUrl = "";
-    previewCard.hidden = true;
-    previewThumbnail.removeAttribute("src");
-  }
-  setBusy(false);
-});
-
 copyUpiButton.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText("solutionpointindia9@okaxis");
@@ -233,11 +183,6 @@ form.addEventListener("submit", async (event) => {
   }
 
   setBusy(true);
-  const isPreviewRequest = previewedUrl !== url;
-  if (isPreviewRequest) {
-    progressMessage.textContent = "Checking video link...";
-    progressFill.style.width = "34%";
-  }
   let messageTimers = [];
   let timeout;
   let controller;
@@ -246,29 +191,6 @@ form.addEventListener("submit", async (event) => {
     const headers = { "Content-Type": "application/json" };
     const ownerKey = ownerKeyInput.value.trim();
     if (ownerKey) headers["X-Owner-Key"] = ownerKey;
-
-    if (isPreviewRequest) {
-      const previewController = new AbortController();
-      const previewTimeout = setTimeout(() => previewController.abort(), 20_000);
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/preview`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url }),
-          signal: previewController.signal,
-        });
-        if (response.ok) {
-          showPreview(await response.json(), url);
-          return;
-        }
-      } catch {
-        // A preview failure should not prevent a direct download attempt.
-      } finally {
-        clearTimeout(previewTimeout);
-      }
-      progressMessage.textContent = "Preview unavailable. Trying the download directly...";
-      progressFill.style.width = "24%";
-    }
 
     progressMessage.textContent = "Connecting...";
     progressFill.style.width = "12%";
