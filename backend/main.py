@@ -13,6 +13,7 @@ from time import monotonic
 import uuid
 from pathlib import Path
 from urllib.parse import urlparse
+from zipfile import ZIP_STORED, ZipFile
 
 import yt_dlp
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
@@ -82,6 +83,13 @@ class PreviewRequest(BaseModel):
 
 
 class DownloadRequest(PreviewRequest):
+    quality: str = Field(pattern=r"^(best|2160|1440|1080|720|480|360|audio)$")
+    fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
+    audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
+
+
+class BulkDownloadRequest(BaseModel):
+    urls: list[str] = Field(min_length=1)
     quality: str = Field(pattern=r"^(best|2160|1440|1080|720|480|360|audio)$")
     fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
     audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
@@ -334,6 +342,63 @@ async def download_video(payload: DownloadRequest, background_tasks: BackgroundT
         else:
             detail = "The download could not be completed. Please check the link and try again."
         raise HTTPException(status_code=422, detail=detail) from error
+    finally:
+        if cookie_file:
+            Path(cookie_file).unlink(missing_ok=True)
+
+
+@app.post("/api/bulk-download")
+async def download_videos(payload: BulkDownloadRequest, background_tasks: BackgroundTasks, request: Request) -> FileResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    owner_bypass = has_owner_access(request.headers.get("x-owner-key"))
+    attempts: list[float] = []
+    workdir: Path | None = None
+    cookie_file: str | None = None
+    if not owner_bypass and len(payload.urls) > 3:
+        raise HTTPException(status_code=422, detail="Standard access supports up to 3 links per batch.")
+
+    try:
+        urls = [PreviewRequest(url=url).url for url in payload.urls]
+        if not owner_bypass:
+            for _ in urls:
+                attempts.append(reserve_download_slot(client_ip))
+
+        workdir = Path(tempfile.mkdtemp(prefix=f"yyy-bulk-{uuid.uuid4().hex}-", dir="/tmp"))
+        cookie_file = prepare_cookie_file()
+        archive = workdir / "yyy-bulk-download.zip"
+        with ZipFile(archive, "w", compression=ZIP_STORED) as bundle:
+            for index, url in enumerate(urls, start=1):
+                item_dir = workdir / f"item-{index:02d}"
+                item_dir.mkdir()
+                item_request = DownloadRequest(
+                    url=url,
+                    quality=payload.quality,
+                    fps=payload.fps,
+                    audio_bitrate=payload.audio_bitrate,
+                )
+                output, _ = await run_in_threadpool(process_download, item_request, item_dir, cookie_file)
+                bundle.write(output, arcname=f"{index:02d}-{output.name}")
+                shutil.rmtree(item_dir, ignore_errors=True)
+
+        background_tasks.add_task(shutil.rmtree, workdir, ignore_errors=True)
+        return FileResponse(
+            path=archive,
+            media_type="application/zip",
+            filename=archive.name,
+            background=background_tasks,
+        )
+    except Exception as error:
+        if workdir is not None:
+            shutil.rmtree(workdir, ignore_errors=True)
+        for attempt in attempts:
+            release_download_slot(client_ip, attempt)
+        logger.exception("Bulk download request failed")
+        if isinstance(error, HTTPException):
+            raise
+        raise HTTPException(
+            status_code=422,
+            detail="The batch could not be completed. No ZIP was created; check each link and try again.",
+        ) from error
     finally:
         if cookie_file:
             Path(cookie_file).unlink(missing_ok=True)

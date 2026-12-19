@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#000000">
+    <meta name="description" content="Download up to five public video links together as a ZIP file.">
+    <title>yyyclips | Bulk download</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@1,500;1,600;1,700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="bulk.css">
+    <script src="bulk.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="wordmark" href="./" aria-label="yyyclips home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>yyyclips</span>
+        </a>
+        <div class="topbar-actions">
+          <a class="appearance-button" href="./">Single download</a>
+        </div>
+      </header>
+
+      <section class="workspace" aria-labelledby="page-title">
+        <div class="intro">
+          <h1 id="page-title">A few links. One download.</h1>
+        </div>
+
+        <form class="download-panel" id="bulk-form" novalidate>
+          <label class="field-label" for="video-urls">Video links</label>
+          <textarea id="video-urls" name="urls" rows="7" placeholder="Paste one public video link per line" spellcheck="false" required></textarea>
+          <p class="bulk-count" id="bulk-count" aria-live="polite">0 links · 3 max without owner key</p>
+
+          <div class="settings-grid">
+            <div class="setting">
+              <label class="field-label" for="quality">Video quality</label>
+              <select id="quality" name="quality">
+                <option value="best">Best available</option>
+                <option value="2160">2160p · 4K</option>
+                <option value="1440">1440p · 2K</option>
+                <option value="1080">1080p · Full HD</option>
+                <option value="720">720p · HD</option>
+                <option value="480">480p</option>
+                <option value="360">360p</option>
+                <option value="audio">Audio only · MP3</option>
+              </select>
+            </div>
+            <div class="setting" id="fps-setting">
+              <label class="field-label" for="fps">Frame rate</label>
+              <select id="fps" name="fps">
+                <option value="source">Auto · source FPS</option>
+                <option value="60">Up to 60 FPS</option>
+                <option value="30">Up to 30 FPS</option>
+                <option value="24">Up to 24 FPS</option>
+              </select>
+            </div>
+            <div class="setting" id="bitrate-setting">
+              <label class="field-label" for="audio-bitrate">Audio bitrate</label>
+              <select id="audio-bitrate" name="audio_bitrate">
+                <option value="320">320 kbps</option>
+                <option value="256">256 kbps</option>
+                <option value="192" selected>192 kbps</option>
+                <option value="128">128 kbps</option>
+                <option value="96">96 kbps</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="notice" role="note">
+            <span class="notice-mark" aria-hidden="true">i</span>
+            <p>Standard access supports up to 3 links per batch and 5 downloads per IP every 24 hours. An owner key removes those limits; individual downloads remain subject to source and server limits.</p>
+          </div>
+
+          <details class="owner-access">
+            <summary>Owner access</summary>
+            <label class="field-label" for="owner-key">Owner key</label>
+            <input id="owner-key" type="password" autocomplete="off" spellcheck="false">
+          </details>
+
+          <div class="alert" id="alert" role="alert" hidden></div>
+
+          <div class="action-row bulk-action-row">
+            <button class="preview-button" id="paste-button" type="button">Paste links</button>
+            <button class="download-button" id="download-button" type="submit">
+              <span class="button-label">Download all as ZIP</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+
+          <section class="progress" id="progress" aria-live="polite" hidden>
+            <div class="progress-heading">
+              <span class="spinner" aria-hidden="true"></span>
+              <span id="progress-message">Preparing your batch...</span>
+            </div>
+            <div class="progress-track"><span id="progress-fill"></span></div>
+          </section>
+        </form>
+
+        <footer class="page-footer"><span>MP4 &amp; MP3 · ZIP archive</span></footer>
+      </section>
+    </main>
+  </body>
+</html>
