@@ -503,7 +503,9 @@
   }
 
   function setMode(mode) {
-    state.mode = ["bulk", "live"].includes(mode) ? mode : "single";
+    let next = ["bulk", "live"].includes(mode) ? mode : "single";
+    if (next === "bulk" && !el.modeBulk) next = "single";
+    state.mode = next;
     const isBulk = state.mode === "bulk";
     const isLive = state.mode === "live";
     el.modeSingle?.setAttribute("aria-pressed", String(state.mode === "single"));
@@ -538,7 +540,7 @@
     if (el.qualityWrap) el.qualityWrap.hidden = isAudio;
     if (el.fpsWrap) el.fpsWrap.hidden = isAudio;
     if (el.bitrateWrap) el.bitrateWrap.hidden = false;
-    if (el.settingsRow) el.settingsRow.className = isAudio ? "settings-row" : "settings-row three";
+    if (el.settingsRow) el.settingsRow.className = isAudio ? "settings-row one" : "settings-row three";
     if (el.downloadBtnText && !state.busy) {
       el.downloadBtnText.textContent =
         state.mode === "live"

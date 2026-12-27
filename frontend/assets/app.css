@@ -384,13 +384,17 @@ a:hover { color: var(--accent-hover); }
 
 .mode-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 4px;
   padding: 4px;
   border-radius: var(--radius-md);
   background: var(--bg);
   border: 1px solid var(--line);
   margin-bottom: 14px;
+}
+.mode-switch.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .mode-switch.three {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -518,15 +522,26 @@ a:hover { color: var(--accent-hover); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  height: 40px;
+  gap: 6px;
+  height: 38px;
+  min-width: 0;
+  padding: 0 8px;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--text-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 600;
+  white-space: nowrap;
   transition: background 0.15s, color 0.15s;
+}
+.mode-btn .icon {
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 390px) {
+  .mode-btn { font-size: 0.75rem; gap: 4px; padding: 0 6px; }
+  .mode-btn .icon { width: 13px; height: 13px; }
 }
 .mode-btn[aria-pressed="true"] {
   background: var(--surface-2);
@@ -715,8 +730,23 @@ a:hover { color: var(--accent-hover); }
   gap: 10px;
   margin-bottom: 12px;
 }
+.settings-row.one {
+  grid-template-columns: 1fr;
+}
 .settings-row.three {
   grid-template-columns: 1.25fr 1fr 1fr;
+}
+@media (max-width: 480px) {
+  .settings-row.three {
+    grid-template-columns: 1fr 1fr;
+  }
+  .settings-row.three .select-wrap:first-child {
+    grid-column: 1 / -1;
+  }
+  .pill-btn {
+    font-size: 0.78125rem;
+    padding: 0 6px;
+  }
 }
 
 .select-wrap label {

@@ -9,6 +9,7 @@ const BASE = (SITE.basePath || "").replace(/\/$/, "");
 const withBase = (p) => `${BASE}${p.startsWith("/") ? p : `/${p}`}`;
 const absUrl = (p) => `${SITE.domain}${withBase(p)}`;
 const OG_IMAGE = absUrl(SITE.ogImagePath || "/assets/og-image.png");
+const ASSET_VER = "3";
 
 const esc = (str) =>
   String(str ?? "")
@@ -109,6 +110,47 @@ function renderPage(page) {
     .join("\n          ");
 
   const introHtml = page.introParagraphs.map((p) => `<p>${esc(p)}</p>`).join("\n          ");
+  const isLivePage = page.defaultMode === "live";
+  const modeSwitchHtml = isLivePage
+    ? `<div class="mode-switch two" role="group" aria-label="Download mode">
+            <button class="mode-btn" id="mode-single" type="button" aria-pressed="false">
+              ${ICONS.link}<span>${esc(t.modeSingle)}</span>
+            </button>
+            <button class="mode-btn" id="mode-live" type="button" aria-pressed="true">
+              ${ICONS.radio}<span>${esc(t.modeLive)}</span>
+            </button>
+          </div>`
+    : `<div class="mode-switch three" role="group" aria-label="Download mode">
+            <button class="mode-btn" id="mode-single" type="button" aria-pressed="${page.defaultMode === "single" ? "true" : "false"}">
+              ${ICONS.link}<span>${esc(t.modeSingle)}</span>
+            </button>
+            <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="${page.defaultMode === "bulk" ? "true" : "false"}">
+              ${ICONS.layers}<span>${esc(t.modeBulk)}</span>
+            </button>
+            <button class="mode-btn" id="mode-live" type="button" aria-pressed="false">
+              ${ICONS.radio}<span>${esc(t.modeLive)}</span>
+            </button>
+          </div>`;
+  const bulkPaneHtml = isLivePage
+    ? ""
+    : `<div id="bulk-pane" class="field-group"${page.defaultMode === "bulk" ? "" : " hidden"}>
+            <div class="field-header">
+              <label class="field-label" for="bulk-urls">${esc(t.bulkLabel)}</label>
+              <button class="mini-btn" id="bulk-paste-btn" type="button">${ICONS.paste}<span>${esc(t.bulkPaste)}</span></button>
+            </div>
+            <textarea class="bulk-textarea" id="bulk-urls" placeholder="${esc(t.bulkPlaceholder)}" spellcheck="false"></textarea>
+            <div class="bulk-meta-row">
+              <span class="bulk-count" id="bulk-count">0 unique links · 3 max per batch</span>
+            </div>
+          </div>`;
+  const bulkActionsHtml = isLivePage
+    ? ""
+    : `<div class="action-bar bulk" id="bulk-actions"${page.defaultMode === "bulk" ? "" : " hidden"}>
+            <button class="btn-secondary" id="copy-links-btn" type="button">${ICONS.copy}<span>${esc(t.copyLinksBtn)}</span></button>
+            <button class="btn-primary" id="bulk-download-btn" type="button">
+              ${ICONS.download}<span id="bulk-download-text">${esc(t.bulkDownloadBtn)}</span>
+            </button>
+          </div>`;
 
   return `<!doctype html>
 <html lang="${esc(page.lang)}" data-theme="dark">
@@ -138,9 +180,9 @@ function renderPage(page) {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="${SITE.apiBase}" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="${withBase("/assets/app.css")}">
+    <link rel="stylesheet" href="${withBase("/assets/app.css")}?v=${ASSET_VER}">
     ${buildJsonLd(page)}
-    <script src="${withBase("/assets/app.js")}" defer></script>
+    <script src="${withBase("/assets/app.js")}?v=${ASSET_VER}" defer></script>
   </head>
   <body data-api-base="${SITE.apiBase}" data-base-path="${BASE}" data-default-mode="${esc(page.defaultMode)}" data-default-format="${esc(page.defaultFormat)}">
     <a class="sr-only" href="#main-tool">${esc(t.skip)}</a>
@@ -187,17 +229,7 @@ function renderPage(page) {
         </section>
 
         <section class="tool-card" aria-label="Video downloader tool">
-          <div class="mode-switch three" role="group" aria-label="Download mode">
-            <button class="mode-btn" id="mode-single" type="button" aria-pressed="${page.defaultMode === "single" ? "true" : "false"}">
-              ${ICONS.link}<span>${esc(t.modeSingle)}</span>
-            </button>
-            <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="${page.defaultMode === "bulk" ? "true" : "false"}">
-              ${ICONS.layers}<span>${esc(t.modeBulk)}</span>
-            </button>
-            <button class="mode-btn" id="mode-live" type="button" aria-pressed="${page.defaultMode === "live" ? "true" : "false"}">
-              ${ICONS.radio}<span>${esc(t.modeLive)}</span>
-            </button>
-          </div>
+          ${modeSwitchHtml}
 
           <div id="single-pane" class="field-group"${page.defaultMode === "bulk" ? " hidden" : ""}>
             <label class="field-label" for="video-url">${esc(t.urlLabel)}</label>
@@ -250,16 +282,7 @@ function renderPage(page) {
             </div>
           </div>
 
-          <div id="bulk-pane" class="field-group"${page.defaultMode === "bulk" ? "" : " hidden"}>
-            <div class="field-header">
-              <label class="field-label" for="bulk-urls">${esc(t.bulkLabel)}</label>
-              <button class="mini-btn" id="bulk-paste-btn" type="button">${ICONS.paste}<span>${esc(t.bulkPaste)}</span></button>
-            </div>
-            <textarea class="bulk-textarea" id="bulk-urls" placeholder="${esc(t.bulkPlaceholder)}" spellcheck="false"></textarea>
-            <div class="bulk-meta-row">
-              <span class="bulk-count" id="bulk-count">0 unique links · 3 max per batch</span>
-            </div>
-          </div>
+          ${bulkPaneHtml}
 
           <div class="format-pills" role="group" aria-label="Output format">
             <button class="pill-btn" id="fmt-mp4" type="button" aria-pressed="${page.defaultFormat === "mp4" ? "true" : "false"}">${esc(t.fmtMp4)}</button>
@@ -267,7 +290,7 @@ function renderPage(page) {
             <button class="pill-btn" id="fmt-m4a" type="button" aria-pressed="${page.defaultFormat === "m4a" ? "true" : "false"}">${esc(t.fmtM4a)}</button>
           </div>
 
-          <div class="settings-row ${page.defaultFormat === "mp4" ? "three" : ""}" id="settings-row">
+          <div class="settings-row ${page.defaultFormat === "mp4" ? "three" : "one"}" id="settings-row">
             <div class="select-wrap" id="quality-wrap"${page.defaultFormat === "mp4" ? "" : " hidden"}>
               <label for="quality-select">${esc(t.qualityLabel)}</label>
               <select id="quality-select">
@@ -344,12 +367,7 @@ function renderPage(page) {
             </button>
           </div>
 
-          <div class="action-bar bulk" id="bulk-actions"${page.defaultMode === "bulk" ? "" : " hidden"}>
-            <button class="btn-secondary" id="copy-links-btn" type="button">${ICONS.copy}<span>${esc(t.copyLinksBtn)}</span></button>
-            <button class="btn-primary" id="bulk-download-btn" type="button">
-              ${ICONS.download}<span id="bulk-download-text">${esc(t.bulkDownloadBtn)}</span>
-            </button>
-          </div>
+          ${bulkActionsHtml}
 
           <section class="progress-card" id="progress-card" aria-live="polite" hidden>
             <div class="progress-top">
@@ -500,13 +518,13 @@ function buildManifest() {
 function buildServiceWorker() {
   const staticAssets = [
     withBase("/"),
-    withBase("/assets/app.css"),
-    withBase("/assets/app.js"),
+    `${withBase("/assets/app.css")}?v=${ASSET_VER}`,
+    `${withBase("/assets/app.js")}?v=${ASSET_VER}`,
     withBase("/assets/favicon.svg"),
     withBase("/assets/icon-192.png"),
     withBase("/manifest.json"),
   ];
-  return `const CACHE_VERSION = "yyyclips-v2";
+  return `const CACHE_VERSION = "yyyclips-v${ASSET_VER}";
 const HOME_URL = ${JSON.stringify(withBase("/"))};
 const STATIC_ASSETS = ${JSON.stringify(staticAssets, null, 2)};
 
@@ -547,16 +565,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Stale-while-revalidate for static assets so updates arrive without hard refreshes.
   event.respondWith(
     caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
+      const networkFetch = fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
     })
   );
 });

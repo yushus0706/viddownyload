@@ -27,9 +27,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://viddownyload-be.onrender.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/viddownyload/assets/app.css">
+    <link rel="stylesheet" href="/viddownyload/assets/app.css?v=3">
     <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"yyyclips — Live stream & clip downloader","url":"https://yushus0706.github.io/viddownyload/live-stream-downloader/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Download a specific time range from YouTube, Twitch, or live stream VODs—or record an active live stream for your chosen duration. 6 free uses per IP every 24 hours.","inLanguage":"en"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How many free live/clip downloads do normal users get?","acceptedAnswer":{"@type":"Answer","text":"Normal visitors get 6 free live/clip uses per IP every 24 hours—separate from the standard 5 single/bulk downloads."}},{"@type":"Question","name":"What is the maximum duration per clip?","acceptedAnswer":{"@type":"Answer","text":"Standard users can clip or record up to 15 minutes per request. Owner key access raises the limit to 60 minutes with unlimited requests."}},{"@type":"Question","name":"Does it work on past live streams and normal YouTube videos?","acceptedAnswer":{"@type":"Answer","text":"Yes. Use Time range (From → To) to trim and save any segment from a past live stream, replay, VOD, or regular long video."}}]}]</script>
-    <script src="/viddownyload/assets/app.js" defer></script>
+    <script src="/viddownyload/assets/app.js?v=3" defer></script>
   </head>
   <body data-api-base="https://viddownyload-be.onrender.com" data-base-path="/viddownyload" data-default-mode="live" data-default-format="mp4">
     <a class="sr-only" href="#main-tool">Skip to downloader</a>
@@ -76,12 +76,9 @@
         </section>
 
         <section class="tool-card" aria-label="Video downloader tool">
-          <div class="mode-switch three" role="group" aria-label="Download mode">
+          <div class="mode-switch two" role="group" aria-label="Download mode">
             <button class="mode-btn" id="mode-single" type="button" aria-pressed="false">
               <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 1 0 7.07 7.07L13 19.07"/></svg><span>Single</span>
-            </button>
-            <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="false">
-              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Bulk</span>
             </button>
             <button class="mode-btn" id="mode-live" type="button" aria-pressed="true">
               <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg><span>Live / Clip</span>
@@ -139,17 +136,7 @@
             </div>
           </div>
 
-          <div id="bulk-pane" class="field-group" hidden>
-            <div class="field-header">
-              <label class="field-label" for="bulk-urls">Multiple video links (one per line)</label>
-              <button class="mini-btn" id="bulk-paste-btn" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg><span>Paste</span></button>
-            </div>
-            <textarea class="bulk-textarea" id="bulk-urls" placeholder="https://www.instagram.com/reel/...
-https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
-            <div class="bulk-meta-row">
-              <span class="bulk-count" id="bulk-count">0 unique links · 3 max per batch</span>
-            </div>
-          </div>
+          
 
           <div class="format-pills" role="group" aria-label="Output format">
             <button class="pill-btn" id="fmt-mp4" type="button" aria-pressed="true">MP4 Video</button>
@@ -234,12 +221,7 @@ https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
             </button>
           </div>
 
-          <div class="action-bar bulk" id="bulk-actions" hidden>
-            <button class="btn-secondary" id="copy-links-btn" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy Direct Links</span></button>
-            <button class="btn-primary" id="bulk-download-btn" type="button">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14"/></svg><span id="bulk-download-text">Download All as ZIP</span>
-            </button>
-          </div>
+          
 
           <section class="progress-card" id="progress-card" aria-live="polite" hidden>
             <div class="progress-top">

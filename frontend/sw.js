@@ -1,9 +1,9 @@
-const CACHE_VERSION = "yyyclips-v2";
+const CACHE_VERSION = "yyyclips-v3";
 const HOME_URL = "/viddownyload/";
 const STATIC_ASSETS = [
   "/viddownyload/",
-  "/viddownyload/assets/app.css",
-  "/viddownyload/assets/app.js",
+  "/viddownyload/assets/app.css?v=3",
+  "/viddownyload/assets/app.js?v=3",
   "/viddownyload/assets/favicon.svg",
   "/viddownyload/assets/icon-192.png",
   "/viddownyload/manifest.json"
@@ -46,16 +46,19 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Stale-while-revalidate for static assets so updates arrive without hard refreshes.
   event.respondWith(
     caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      });
+      const networkFetch = fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => cached);
+      return cached || networkFetch;
     })
   );
 });
