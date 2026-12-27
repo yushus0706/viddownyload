@@ -23,6 +23,7 @@ const ICONS = {
   download: `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14"/></svg>`,
   link: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 1 0 7.07 7.07L13 19.07"/></svg>`,
   layers: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg>`,
+  radio: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg>`,
   key: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3"/></svg>`,
   sunMoon: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>`,
   alert: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg>`,
@@ -78,6 +79,7 @@ function renderPage(page) {
     { href: "/instagram-video-downloader/", label: t.navIg },
     { href: "/youtube-video-downloader/", label: t.navYt },
     { href: "/youtube-to-mp3/", label: t.navMp3 },
+    { href: "/live-stream-downloader/", label: t.navLive },
     { href: "/bulk-video-downloader/", label: t.navBulk },
   ]
     .map(
@@ -185,12 +187,15 @@ function renderPage(page) {
         </section>
 
         <section class="tool-card" aria-label="Video downloader tool">
-          <div class="mode-switch" role="group" aria-label="Download mode">
+          <div class="mode-switch three" role="group" aria-label="Download mode">
             <button class="mode-btn" id="mode-single" type="button" aria-pressed="${page.defaultMode === "single" ? "true" : "false"}">
               ${ICONS.link}<span>${esc(t.modeSingle)}</span>
             </button>
             <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="${page.defaultMode === "bulk" ? "true" : "false"}">
               ${ICONS.layers}<span>${esc(t.modeBulk)}</span>
+            </button>
+            <button class="mode-btn" id="mode-live" type="button" aria-pressed="${page.defaultMode === "live" ? "true" : "false"}">
+              ${ICONS.radio}<span>${esc(t.modeLive)}</span>
             </button>
           </div>
 
@@ -203,7 +208,45 @@ function renderPage(page) {
             </div>
             <div class="detect-row" id="detect-row" aria-live="polite">
               <span class="platform-chip" id="platform-chip" hidden>${ICONS.check}<span id="platform-text"></span></span>
+              <span class="live-chip" id="live-chip" hidden>LIVE</span>
               <span class="validation-msg" id="validation-msg"></span>
+            </div>
+          </div>
+
+          <div id="live-pane" class="live-pane"${page.defaultMode === "live" ? "" : " hidden"}>
+            <div class="clip-submode" role="group" aria-label="Clip or record mode">
+              <button class="sub-btn" id="clip-mode-range" type="button" aria-pressed="true">${esc(t.clipRange)}</button>
+              <button class="sub-btn" id="clip-mode-now" type="button" aria-pressed="false">${esc(t.clipNow)}</button>
+            </div>
+            <div id="clip-range-fields" class="clip-grid">
+              <div class="input-wrap">
+                <label for="clip-start">${esc(t.fromLabel)}</label>
+                <input id="clip-start" type="text" value="00:00" placeholder="00:00" inputmode="text" autocomplete="off">
+              </div>
+              <div class="input-wrap">
+                <label for="clip-end">${esc(t.toLabel)}</label>
+                <input id="clip-end" type="text" value="01:00" placeholder="01:00" inputmode="text" autocomplete="off">
+              </div>
+              <div class="preset-row">
+                <button class="chip-btn" type="button" data-range="00:00,00:30">0:00–0:30</button>
+                <button class="chip-btn" type="button" data-range="00:00,01:00">0:00–1:00</button>
+                <button class="chip-btn" type="button" data-range="00:00,03:00">0:00–3:00</button>
+                <button class="chip-btn" type="button" data-range="00:00,05:00">0:00–5:00</button>
+                <span class="clip-length tabular" id="clip-length-label">Clip length: 1m 0s</span>
+              </div>
+            </div>
+            <div id="clip-now-fields" class="clip-now-wrap" hidden>
+              <div class="preset-row">
+                <button class="chip-btn" type="button" data-dur="30">30s</button>
+                <button class="chip-btn is-selected" type="button" data-dur="60">1m</button>
+                <button class="chip-btn" type="button" data-dur="120">2m</button>
+                <button class="chip-btn" type="button" data-dur="300">5m</button>
+                <button class="chip-btn" type="button" data-dur="600">10m</button>
+              </div>
+              <div class="input-wrap">
+                <label for="live-duration-sec">${esc(t.durationLabel)}</label>
+                <input id="live-duration-sec" type="number" min="5" max="3600" value="60" inputmode="numeric">
+              </div>
             </div>
           </div>
 
@@ -297,7 +340,7 @@ function renderPage(page) {
           <div class="action-bar" id="single-actions"${page.defaultMode === "bulk" ? " hidden" : ""}>
             <button class="btn-secondary" id="preview-btn" type="button">${esc(t.previewBtn)}</button>
             <button class="btn-primary" id="download-btn" type="button">
-              ${ICONS.download}<span id="download-btn-text">${esc(t.downloadBtn)}</span>
+              ${ICONS.download}<span id="download-btn-text">${esc(page.defaultMode === "live" ? t.liveDownloadBtn : t.downloadBtn)}</span>
             </button>
           </div>
 

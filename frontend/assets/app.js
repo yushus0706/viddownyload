@@ -26,12 +26,16 @@
 
   // State
   const state = {
-    mode: document.body.dataset.defaultMode === "bulk" ? "bulk" : "single",
+    mode: ["bulk", "live"].includes(document.body.dataset.defaultMode) ? document.body.dataset.defaultMode : "single",
+    clipMode: "range", // range | from_now
     format: document.body.dataset.defaultFormat || "mp4", // mp4 | mp3 | m4a
     ownerKey: localStorage.getItem(OWNER_KEY_STORAGE) || "",
     ownerActive: false,
     maxBulk: 3,
     dailyLimit: 5,
+    liveDailyLimit: 6,
+    liveMaxStdSec: 900,
+    liveMaxOwnerSec: 3600,
     turnstileEnabled: false,
     turnstileSiteKey: null,
     turnstileWidgetId: null,
@@ -58,8 +62,19 @@
     ownerStatsPanel: $("owner-stats-panel"),
     modeSingle: $("mode-single"),
     modeBulk: $("mode-bulk"),
+    modeLive: $("mode-live"),
     singlePane: $("single-pane"),
     bulkPane: $("bulk-pane"),
+    livePane: $("live-pane"),
+    liveChip: $("live-chip"),
+    clipModeRange: $("clip-mode-range"),
+    clipModeNow: $("clip-mode-now"),
+    clipRangeFields: $("clip-range-fields"),
+    clipNowFields: $("clip-now-fields"),
+    clipStart: $("clip-start"),
+    clipEnd: $("clip-end"),
+    clipLengthLabel: $("clip-length-label"),
+    liveDurationSec: $("live-duration-sec"),
     urlBox: $("url-box"),
     urlInput: $("video-url"),
     clearUrlBtn: $("clear-url-btn"),
@@ -254,6 +269,9 @@
       if (!res.ok) return;
       const cfg = await res.json();
       state.dailyLimit = cfg.daily_limit || 5;
+      state.liveDailyLimit = cfg.live_daily_limit || 6;
+      state.liveMaxStdSec = cfg.live_max_seconds_standard || 900;
+      state.liveMaxOwnerSec = cfg.live_max_seconds_owner || 3600;
       state.maxBulk = cfg.max_standard_bulk || 3;
       state.turnstileEnabled = Boolean(cfg.turnstile_enabled && cfg.turnstile_site_key);
       state.turnstileSiteKey = cfg.turnstile_site_key || null;
@@ -310,10 +328,16 @@
   function updateQuotaLine() {
     if (!el.quotaLine) return;
     if (state.ownerActive) {
-      el.quotaLine.textContent = "Owner mode active · Unlimited downloads · Turnstile bypassed";
+      el.quotaLine.textContent =
+        state.mode === "live"
+          ? `Owner mode active · Unlimited live/clip downloads (up to ${Math.round(state.liveMaxOwnerSec / 60)} min)`
+          : "Owner mode active · Unlimited downloads · Turnstile bypassed";
       el.quotaLine.classList.add("is-owner");
+    } else if (state.mode === "live") {
+      el.quotaLine.textContent = `Live / Clip limit: ${state.liveDailyLimit} free uses per IP / 24h · Up to ${Math.round(state.liveMaxStdSec / 60)} min per clip`;
+      el.quotaLine.classList.remove("is-owner");
     } else {
-      el.quotaLine.textContent = `Standard limit: ${state.dailyLimit} downloads per IP / 24h · Bulk up to ${state.maxBulk} links`;
+      el.quotaLine.textContent = `Standard limit: ${state.dailyLimit} downloads per IP / 24h · Bulk up to ${state.maxBulk} links · Live/Clip: ${state.liveDailyLimit} free`;
       el.quotaLine.classList.remove("is-owner");
     }
   }
@@ -427,7 +451,7 @@
       <div class="owner-stats-grid">
         <div class="stat-cell"><span class="stat-label">Total downloads</span><span class="stat-value">${d.total_downloads || 0}</span></div>
         <div class="stat-cell"><span class="stat-label">Public / Owner</span><span class="stat-value">${d.public_downloads || 0} / ${d.owner_downloads || 0}</span></div>
-        <div class="stat-cell"><span class="stat-label">Bulk jobs</span><span class="stat-value">${d.bulk_jobs || 0}</span></div>
+        <div class="stat-cell"><span class="stat-label">Bulk / Live jobs</span><span class="stat-value">${d.bulk_jobs || 0} / ${d.live_jobs || 0}</span></div>
         <div class="stat-cell"><span class="stat-label">Cache hits</span><span class="stat-value">${d.preview_cache_hits || 0}</span></div>
       </div>
       <div class="stats-bars">
@@ -442,19 +466,66 @@
   }
 
   // ---------------- Mode & Format Controls ----------------
+  function parseTimestampSec(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return null;
+    const parts = text.split(":");
+    if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p.trim()))) return null;
+    const nums = parts.map((p) => Number(p.trim()));
+    if (nums.length === 1) return nums[0];
+    if (nums.length === 2) return nums[0] * 60 + nums[1];
+    return nums[0] * 3600 + nums[1] * 60 + nums[2];
+  }
+
+  function updateClipLengthLabel() {
+    if (!el.clipLengthLabel) return;
+    const s = parseTimestampSec(el.clipStart?.value);
+    const e = parseTimestampSec(el.clipEnd?.value);
+    if (s === null || e === null || e <= s) {
+      el.clipLengthLabel.textContent = "Enter valid From < To";
+      return;
+    }
+    const diff = Math.round(e - s);
+    const mins = Math.floor(diff / 60);
+    const secs = diff % 60;
+    const cap = state.ownerActive ? state.liveMaxOwnerSec : state.liveMaxStdSec;
+    const label = mins ? `${mins}m ${secs}s` : `${secs}s`;
+    el.clipLengthLabel.textContent = diff > cap ? `${label} (exceeds ${Math.round(cap / 60)}m cap)` : `Clip length: ${label}`;
+  }
+
+  function setClipMode(cm) {
+    state.clipMode = cm === "from_now" ? "from_now" : "range";
+    const isNow = state.clipMode === "from_now";
+    el.clipModeRange?.setAttribute("aria-pressed", String(!isNow));
+    el.clipModeNow?.setAttribute("aria-pressed", String(isNow));
+    if (el.clipRangeFields) el.clipRangeFields.hidden = isNow;
+    if (el.clipNowFields) el.clipNowFields.hidden = !isNow;
+  }
+
   function setMode(mode) {
-    state.mode = mode === "bulk" ? "bulk" : "single";
+    state.mode = ["bulk", "live"].includes(mode) ? mode : "single";
     const isBulk = state.mode === "bulk";
-    el.modeSingle?.setAttribute("aria-pressed", String(!isBulk));
+    const isLive = state.mode === "live";
+    el.modeSingle?.setAttribute("aria-pressed", String(state.mode === "single"));
     el.modeBulk?.setAttribute("aria-pressed", String(isBulk));
+    el.modeLive?.setAttribute("aria-pressed", String(isLive));
     if (el.singlePane) el.singlePane.hidden = isBulk;
     if (el.bulkPane) el.bulkPane.hidden = !isBulk;
+    if (el.livePane) el.livePane.hidden = !isLive;
     if (el.singleActions) el.singleActions.hidden = isBulk;
     if (el.bulkActions) el.bulkActions.hidden = !isBulk;
     if (isBulk) {
       if (el.previewBox) el.previewBox.hidden = true;
       if (el.previewSkeleton) el.previewSkeleton.hidden = true;
     }
+    if (el.downloadBtnText && !state.busy) {
+      el.downloadBtnText.textContent = isLive
+        ? "Download Clip / Stream"
+        : state.format === "mp4"
+        ? "Download Video"
+        : `Download ${state.format.toUpperCase()}`;
+    }
+    updateQuotaLine();
     clearBanner();
   }
 
@@ -469,12 +540,37 @@
     if (el.bitrateWrap) el.bitrateWrap.hidden = false;
     if (el.settingsRow) el.settingsRow.className = isAudio ? "settings-row" : "settings-row three";
     if (el.downloadBtnText && !state.busy) {
-      el.downloadBtnText.textContent = isAudio ? `Download ${state.format.toUpperCase()}` : "Download Video";
+      el.downloadBtnText.textContent =
+        state.mode === "live"
+          ? "Download Clip / Stream"
+          : isAudio
+          ? `Download ${state.format.toUpperCase()}`
+          : "Download Video";
     }
   }
 
   el.modeSingle?.addEventListener("click", () => setMode("single"));
   el.modeBulk?.addEventListener("click", () => setMode("bulk"));
+  el.modeLive?.addEventListener("click", () => setMode("live"));
+  el.clipModeRange?.addEventListener("click", () => setClipMode("range"));
+  el.clipModeNow?.addEventListener("click", () => setClipMode("from_now"));
+  el.clipStart?.addEventListener("input", updateClipLengthLabel);
+  el.clipEnd?.addEventListener("input", updateClipLengthLabel);
+  document.querySelectorAll("[data-range]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const [s, e] = btn.dataset.range.split(",");
+      if (el.clipStart) el.clipStart.value = s;
+      if (el.clipEnd) el.clipEnd.value = e;
+      updateClipLengthLabel();
+    });
+  });
+  document.querySelectorAll("[data-dur]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-dur]").forEach((b) => b.classList.remove("is-selected"));
+      btn.classList.add("is-selected");
+      if (el.liveDurationSec) el.liveDurationSec.value = btn.dataset.dur;
+    });
+  });
   el.fmtMp4?.addEventListener("click", () => setFormat("mp4"));
   el.fmtMp3?.addEventListener("click", () => setFormat("mp3"));
   el.fmtM4a?.addEventListener("click", () => setFormat("m4a"));
@@ -536,6 +632,7 @@
     updateUrlFeedback("");
     if (el.previewBox) el.previewBox.hidden = true;
     if (el.previewSkeleton) el.previewSkeleton.hidden = true;
+    if (el.liveChip) el.liveChip.hidden = true;
     clearBanner();
     el.urlInput.focus();
   });
@@ -669,6 +766,11 @@
       el.captionPreview.textContent = caption;
       el.captionPreview.hidden = !caption;
     }
+    if (el.liveChip) el.liveChip.hidden = !data.is_live;
+    if (data.is_live) {
+      setMode("live");
+      setClipMode("from_now");
+    }
     el.previewBox.hidden = false;
   }
 
@@ -776,6 +878,8 @@
     if (el.downloadBtnText) {
       el.downloadBtnText.textContent = busy
         ? "Working..."
+        : state.mode === "live"
+        ? "Download Clip / Stream"
         : state.format === "mp4"
         ? "Download Video"
         : `Download ${state.format.toUpperCase()}`;
@@ -846,6 +950,15 @@
       audio_format: state.format === "m4a" ? "m4a" : "mp3",
       turnstile_token: state.ownerActive ? null : state.turnstileToken,
     };
+    if (mode === "live") {
+      body.clip_mode = state.clipMode;
+      if (state.clipMode === "range") {
+        body.start_time = (el.clipStart?.value || "").trim();
+        body.end_time = (el.clipEnd?.value || "").trim();
+      } else {
+        body.duration_seconds = Math.max(5, Math.min(3600, Number(el.liveDurationSec?.value || 60)));
+      }
+    }
 
     try {
       const createRes = await fetch(`${API_BASE}/api/jobs`, {
@@ -889,6 +1002,7 @@
         queued: "Queued...",
         extracting: "Extracting stream...",
         downloading: "Downloading...",
+        recording: "Recording live stream...",
         muxing: "Packaging file...",
         zipping: "Creating ZIP archive...",
         ready: "Ready — saving file...",
@@ -917,7 +1031,7 @@
         );
         triggerNativeDownload(`${API_BASE}${data.download_url}`, data.filename || undefined);
         if (data.warning) showBanner(data.warning, "warn");
-        if (mode === "single") {
+        if (mode === "single" || mode === "live") {
           const url = urls[0];
           saveHistoryItem({
             url,
@@ -933,13 +1047,31 @@
     throw new Error("Download timed out on server. Try a lower quality or shorter video.");
   }
 
-  // Trigger single download
+  // Trigger single or live/clip download
   el.downloadBtn?.addEventListener("click", () => {
     const url = (el.urlInput?.value || "").trim();
     if (!isValidPublicUrl(url)) {
       updateUrlFeedback(url);
       showBanner("Paste a valid public video link before downloading.", "warn");
       el.urlInput?.focus();
+      return;
+    }
+    if (state.mode === "live") {
+      if (state.clipMode === "range") {
+        const s = parseTimestampSec(el.clipStart?.value);
+        const e = parseTimestampSec(el.clipEnd?.value);
+        if (s === null || e === null || e <= s) {
+          showBanner("Enter valid From and To times (e.g. 00:00 to 01:30).", "warn");
+          return;
+        }
+      } else {
+        const d = Number(el.liveDurationSec?.value || 0);
+        if (!Number.isFinite(d) || d < 5) {
+          showBanner("Enter a recording duration of at least 5 seconds.", "warn");
+          return;
+        }
+      }
+      runDownloadJob("live", [url]);
       return;
     }
     runDownloadJob("single", [url]);

@@ -43,6 +43,9 @@ QUALITY_HEIGHTS = {"2160": 2160, "1440": 1440, "1080": 1080, "720": 720, "480": 
 MAX_DOWNLOAD_BYTES = int(os.getenv("MAX_DOWNLOAD_BYTES", str(1024 * 1024 * 1024)))
 MAX_THUMBNAIL_BYTES = 8 * 1024 * 1024
 DOWNLOADS_PER_IP = int(os.getenv("DOWNLOADS_PER_IP", "5"))
+LIVE_USES_PER_IP = int(os.getenv("LIVE_USES_PER_IP", "6"))
+LIVE_MAX_SECONDS_STANDARD = int(os.getenv("LIVE_MAX_SECONDS_STANDARD", "900"))
+LIVE_MAX_SECONDS_OWNER = int(os.getenv("LIVE_MAX_SECONDS_OWNER", "3600"))
 MAX_STANDARD_BULK = int(os.getenv("MAX_STANDARD_BULK", "3"))
 DOWNLOAD_WINDOW_SECONDS = 24 * 60 * 60
 BULK_MAX_WORKERS = int(os.getenv("BULK_MAX_WORKERS", "3"))
@@ -76,10 +79,14 @@ app.add_middleware(
     expose_headers=["Content-Disposition", "Content-Length", "X-RateLimit-Limit", "X-RateLimit-Remaining", "Retry-After"],
 )
 
-# Rate-limit state (preserved from v1)
+# Rate-limit state (preserved from v1 + separate 6-use pool for live/clip)
 _download_attempts: dict[str, deque[float]] = {}
 _download_attempts_lock = Lock()
 _last_attempts_cleanup = 0.0
+
+_live_attempts: dict[str, deque[float]] = {}
+_live_attempts_lock = Lock()
+_last_live_cleanup = 0.0
 
 # Bounded TTL preview cache
 _preview_cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
@@ -102,6 +109,7 @@ def _default_stats() -> dict[str, Any]:
         "owner_downloads": 0,
         "single_jobs": 0,
         "bulk_jobs": 0,
+        "live_jobs": 0,
         "preview_requests": 0,
         "preview_cache_hits": 0,
         "failed_downloads": 0,
@@ -153,6 +161,7 @@ def record_stat(
     fmt: str | None = None,
     owner: bool = False,
     bulk: bool = False,
+    live: bool = False,
     failed: bool = False,
 ) -> None:
     with _stats_lock:
@@ -169,7 +178,9 @@ def record_stat(
                 data["owner_downloads"] = int(data.get("owner_downloads", 0)) + 1
             else:
                 data["public_downloads"] = int(data.get("public_downloads", 0)) + 1
-            if bulk:
+            if live:
+                data["live_jobs"] = int(data.get("live_jobs", 0)) + 1
+            elif bulk:
                 data["bulk_jobs"] = int(data.get("bulk_jobs", 0)) + 1
             else:
                 data["single_jobs"] = int(data.get("single_jobs", 0)) + 1
@@ -335,13 +346,39 @@ class BulkLinksRequest(BaseModel):
     turnstile_token: str | None = Field(default=None)
 
 
+def parse_timestamp_seconds(raw: str | None) -> float:
+    """Parse SS, MM:SS, or HH:MM:SS into non-negative seconds."""
+    if raw is None:
+        raise ValueError("Enter a valid timestamp (e.g. 0:30 or 01:15:00).")
+    text = str(raw).strip()
+    if not text:
+        raise ValueError("Enter a valid timestamp (e.g. 0:30 or 01:15:00).")
+    parts = text.split(":")
+    if len(parts) > 3 or any(not re.fullmatch(r"\d+(\.\d+)?", p.strip()) for p in parts):
+        raise ValueError(f"Invalid timestamp '{text}'. Use SS, MM:SS, or HH:MM:SS.")
+    nums = [float(p.strip()) for p in parts]
+    if len(nums) == 1:
+        total = nums[0]
+    elif len(nums) == 2:
+        total = nums[0] * 60 + nums[1]
+    else:
+        total = nums[0] * 3600 + nums[1] * 60 + nums[2]
+    if total < 0:
+        raise ValueError("Timestamps cannot be negative.")
+    return total
+
+
 class CreateJobRequest(BaseModel):
-    mode: Literal["single", "bulk"] = Field(default="single")
+    mode: Literal["single", "bulk", "live"] = Field(default="single")
     urls: list[str] = Field(min_length=1)
     quality: str = Field(default="best", pattern=r"^(best|2160|1440|1080|720|480|360|audio)$")
     fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
     audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
     audio_format: Literal["mp3", "m4a"] = Field(default="mp3")
+    clip_mode: Literal["range", "from_now"] = Field(default="range")
+    start_time: str | None = Field(default=None)
+    end_time: str | None = Field(default=None)
+    duration_seconds: int | None = Field(default=None, ge=5, le=3600)
     turnstile_token: str | None = Field(default=None)
 
 
@@ -413,6 +450,60 @@ def release_download_slot(client_ip: str, attempt: float) -> None:
             return
         if not attempts:
             del _download_attempts[client_ip]
+
+
+def get_remaining_live_quota(client_ip: str) -> int:
+    now = monotonic()
+    cutoff = now - DOWNLOAD_WINDOW_SECONDS
+    with _live_attempts_lock:
+        attempts = _live_attempts.get(client_ip)
+        if not attempts:
+            return LIVE_USES_PER_IP
+        valid = sum(1 for ts in attempts if ts > cutoff)
+        return max(0, LIVE_USES_PER_IP - valid)
+
+
+def reserve_live_slot(client_ip: str) -> float:
+    global _last_live_cleanup
+    now = monotonic()
+    cutoff = now - DOWNLOAD_WINDOW_SECONDS
+    with _live_attempts_lock:
+        if now - _last_live_cleanup >= 300:
+            for tracked_ip, attempts in list(_live_attempts.items()):
+                while attempts and attempts[0] <= cutoff:
+                    attempts.popleft()
+                if not attempts:
+                    del _live_attempts[tracked_ip]
+            _last_live_cleanup = now
+        attempts = _live_attempts.setdefault(client_ip, deque())
+        while attempts and attempts[0] <= cutoff:
+            attempts.popleft()
+        if len(attempts) >= LIVE_USES_PER_IP:
+            retry_after = max(1, int(attempts[0] + DOWNLOAD_WINDOW_SECONDS - now) + 1)
+            raise HTTPException(
+                status_code=429,
+                detail=f"Live / Clip limit reached: {LIVE_USES_PER_IP} free uses per IP every 24 hours. Please try again later.",
+                headers={
+                    "Retry-After": str(retry_after),
+                    "X-RateLimit-Limit": str(LIVE_USES_PER_IP),
+                    "X-RateLimit-Remaining": "0",
+                },
+            )
+        attempts.append(now)
+        return now
+
+
+def release_live_slot(client_ip: str, attempt: float) -> None:
+    with _live_attempts_lock:
+        attempts = _live_attempts.get(client_ip)
+        if attempts is None:
+            return
+        try:
+            attempts.remove(attempt)
+        except ValueError:
+            return
+        if not attempts:
+            del _live_attempts[client_ip]
 
 
 async def verify_turnstile_if_enabled(
@@ -779,6 +870,9 @@ def extract_video_preview(url: str, cookie_file: str | None) -> tuple[dict[str, 
         "hashtags": hashtags,
         "available_heights": [h for h in available_heights if h >= 240][:8],
         "webpage_url": info.get("webpage_url") or url,
+        "is_live": bool(info.get("is_live")),
+        "was_live": bool(info.get("was_live")),
+        "live_status": info.get("live_status"),
     }
 
     with _preview_cache_lock:
@@ -861,6 +955,270 @@ def _update_job_item(job_id: str, index: int, **updates: Any) -> None:
             total_pct = sum(float(it.get("progress") or 0.0) for it in items) / len(items)
             job["progress"] = round(min(97.0, total_pct), 1)
         job["updated_at"] = time()
+
+
+def process_live_download(
+    url: str,
+    quality: str,
+    fps: str,
+    audio_bitrate: str,
+    audio_format: Literal["mp3", "m4a"],
+    clip_mode: Literal["range", "from_now"],
+    start_sec: float | None,
+    end_sec: float | None,
+    duration_sec: int | None,
+    workdir: Path,
+    cookie_file: str | None,
+    progress_cb: Any | None = None,
+) -> tuple[Path, str, str]:
+    """Download a specific time range (VOD/DVR/clip) or record live stream for duration_sec."""
+    is_audio = quality == "audio"
+    audio_fmt = audio_format if is_audio else "mp3"
+    fmt_selector = build_format_selector(quality, fps, audio_fmt)
+
+    if progress_cb:
+        progress_cb(stage="extracting", progress=5.0, speed_bps=None, eta_seconds=None)
+
+    if clip_mode == "range":
+        assert start_sec is not None and end_sec is not None and end_sec > start_sec
+        source_template = str(workdir / "source.%(ext)s")
+
+        def _hook(d: dict[str, Any]) -> None:
+            if progress_cb is None:
+                return
+            status = d.get("status")
+            if status == "downloading":
+                total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+                downloaded = d.get("downloaded_bytes") or 0
+                pct = (downloaded / total * 86.0) if total else None
+                progress_cb(stage="downloading", progress=pct, speed_bps=d.get("speed"), eta_seconds=d.get("eta"))
+            elif status == "finished":
+                progress_cb(stage="muxing", progress=90.0, speed_bps=None, eta_seconds=0)
+
+        from yt_dlp.utils import download_range_func
+
+        options = _base_ytdlp_options(cookie_file)
+        options.update(
+            {
+                "format": fmt_selector,
+                "outtmpl": source_template,
+                "merge_output_format": "mp4" if not is_audio else None,
+                "max_filesize": MAX_DOWNLOAD_BYTES,
+                "restrictfilenames": True,
+                "download_ranges": download_range_func(None, [(start_sec, end_sec)]),
+                "force_keyframes_at_cuts": False,
+                "progress_hooks": [_hook],
+            }
+        )
+        if options["merge_output_format"] is None:
+            del options["merge_output_format"]
+
+        with yt_dlp.YoutubeDL(options) as downloader:
+            info = downloader.extract_info(url, download=True)
+
+        candidates = [
+            path for path in workdir.glob("source.*")
+            if path.is_file() and not path.name.endswith((".part", ".ytdl"))
+        ]
+        if not candidates:
+            raise RuntimeError("No media segment was produced for that time range.")
+        source = max(candidates, key=lambda p: p.stat().st_size)
+        raw_title = (info.get("title") if isinstance(info, dict) else None) or "yyyclips-clip"
+        title = f"{raw_title}-clip"
+
+        if is_audio:
+            target_ext = audio_fmt
+            media_type = "audio/mp4" if audio_fmt == "m4a" else "audio/mpeg"
+            output = workdir / f"yyy-clip.{target_ext}"
+            _, a_codec = _probe_streams(source)
+            if audio_fmt == "m4a" and source.suffix.lower() in {".m4a", ".mp4"} and a_codec in {"aac", None}:
+                source.replace(output)
+            else:
+                cmd = ["ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(source), "-map", "0:a:0", "-vn", "-threads", "0"]
+                if audio_fmt == "m4a":
+                    cmd.extend(["-codec:a", "aac", "-b:a", f"{audio_bitrate}k", "-f", "mp4"])
+                else:
+                    cmd.extend(["-codec:a", "libmp3lame", "-b:a", f"{audio_bitrate}k", "-f", "mp3"])
+                cmd.append(str(output))
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False)
+                if res.returncode:
+                    raise RuntimeError("Clip audio could not be converted to the requested format.")
+            return output, media_type, safe_download_filename(title, target_ext, fallback="yyyclips-clip")
+
+        output = workdir / "yyy-clip.mp4"
+        v_codec, a_codec = _probe_streams(source)
+        mp4_video_ok = v_codec in {"h264", "hevc", "av1", "vp9", None}
+        mp4_audio_ok = a_codec in {"aac", "mp3", "alac", None}
+        if source.suffix.lower() == ".mp4" and mp4_video_ok and mp4_audio_ok:
+            source.replace(output)
+            return output, "video/mp4", safe_download_filename(title, "mp4", fallback="yyyclips-clip")
+
+        cmd = ["ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error", "-i", str(source), "-map", "0:v:0", "-map", "0:a:0?", "-threads", "0", "-c:v", "copy"]
+        cmd.extend(["-c:a", "copy"] if mp4_audio_ok else ["-c:a", "aac", "-b:a", f"{audio_bitrate}k"])
+        if source.stat().st_size <= FASTSTART_MAX_BYTES:
+            cmd.extend(["-movflags", "+faststart"])
+        cmd.extend(["-f", "mp4", str(output)])
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=False)
+        if res.returncode:
+            raise RuntimeError("Clipped streams could not be packaged as MP4.")
+        return output, "video/mp4", safe_download_filename(title, "mp4", fallback="yyyclips-clip")
+
+    # clip_mode == "from_now": record live edge for exact duration_sec using ffmpeg
+    if duration_sec is None or duration_sec < 5:
+        raise RuntimeError("Select a recording duration of at least 5 seconds.")
+
+    options = _base_ytdlp_options(cookie_file)
+    options["skip_download"] = True
+    options["format"] = (
+        fmt_selector if is_audio
+        else (
+            f"best[ext=mp4]{f'[height<={QUALITY_HEIGHTS[quality]}]' if quality in QUALITY_HEIGHTS else ''}/"
+            f"best{f'[height<={QUALITY_HEIGHTS[quality]}]' if quality in QUALITY_HEIGHTS else ''}/"
+            f"{fmt_selector}"
+        )
+    )
+    with yt_dlp.YoutubeDL(options) as downloader:
+        info = downloader.extract_info(url, download=False)
+    if not isinstance(info, dict):
+        raise RuntimeError("Could not read live stream information.")
+
+    title = f"{info.get('title') or 'yyyclips-live'}-live"
+    headers_dict = info.get("http_headers") or {}
+    req_formats = info.get("requested_formats") or []
+    header_str = "".join(f"{k}: {v}\r\n" for k, v in headers_dict.items() if isinstance(k, str) and isinstance(v, str))
+
+    def _build_inputs() -> list[str]:
+        args: list[str] = []
+        if req_formats and len(req_formats) >= 2 and not is_audio:
+            for rf in req_formats[:2]:
+                u = rf.get("url")
+                if u:
+                    if header_str:
+                        args.extend(["-headers", header_str])
+                    args.extend(["-i", u])
+        else:
+            stream_url = info.get("url") or (req_formats[0].get("url") if req_formats else None)
+            if not stream_url:
+                raise RuntimeError("No playable live stream URL found.")
+            if header_str:
+                args.extend(["-headers", header_str])
+            args.extend(["-i", stream_url])
+        return args
+
+    input_args = _build_inputs()
+    target_ext = audio_fmt if is_audio else "mp4"
+    media_type = ("audio/mp4" if audio_fmt == "m4a" else "audio/mpeg") if is_audio else "video/mp4"
+    output = workdir / f"yyy-live.{target_ext}"
+
+    cmd = ["ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error", *input_args, "-t", str(duration_sec)]
+    if is_audio:
+        cmd.extend(["-vn"])
+        if audio_fmt == "m4a":
+            cmd.extend(["-c:a", "aac", "-b:a", f"{audio_bitrate}k", "-f", "mp4"])
+        else:
+            cmd.extend(["-c:a", "libmp3lame", "-b:a", f"{audio_bitrate}k", "-f", "mp3"])
+    else:
+        cmd.extend(["-c", "copy", "-bsf:a", "aac_adtstoasc", "-f", "mp4"])
+    cmd.append(str(output))
+
+    started = monotonic()
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    hard_timeout = duration_sec + 90
+    while proc.poll() is None:
+        elapsed = monotonic() - started
+        if elapsed > hard_timeout:
+            proc.kill()
+            raise RuntimeError("Live recording timed out before finishing.")
+        if progress_cb:
+            pct = min(94.0, 8.0 + (elapsed / duration_sec) * 84.0)
+            eta = max(0, int(duration_sec - elapsed))
+            progress_cb(stage="recording", progress=pct, speed_bps=None, eta_seconds=eta)
+        import time as _t
+        _t.sleep(0.8)
+
+    stderr_text = (proc.stderr.read() if proc.stderr else "") or ""
+    if proc.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
+        if not is_audio:
+            # Fallback without aac_adtstoasc (or transcode audio) for non-AAC live streams
+            fb_cmd = [
+                "ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
+                *input_args, "-t", str(duration_sec),
+                "-c:v", "copy", "-c:a", "aac", "-b:a", f"{audio_bitrate}k", "-f", "mp4", str(output),
+            ]
+            res = subprocess.run(fb_cmd, capture_output=True, text=True, timeout=hard_timeout, check=False)
+            if res.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
+                logger.error("Live recording failed: %s / %s", stderr_text[-1000:], res.stderr[-1000:])
+                raise RuntimeError("Could not record this live stream. Try using Time Range mode or a different link.")
+        else:
+            logger.error("Live audio recording failed: %s", stderr_text[-1000:])
+            raise RuntimeError("Could not record audio from this live stream.")
+
+    return output, media_type, safe_download_filename(title, target_ext, fallback="yyyclips-live")
+
+
+def _run_live_job(
+    job_id: str,
+    url: str,
+    quality: str,
+    fps: str,
+    audio_bitrate: str,
+    audio_format: Literal["mp3", "m4a"],
+    clip_mode: Literal["range", "from_now"],
+    start_sec: float | None,
+    end_sec: float | None,
+    duration_sec: int | None,
+    client_ip: str,
+    attempt: float | None,
+    owner_bypass: bool,
+) -> None:
+    workdir = Path(tempfile.mkdtemp(prefix=f"yyy-live-{job_id[:12]}-", dir="/tmp"))
+    cookie_file: str | None = None
+    _update_job(job_id, workdir=str(workdir), status="extracting", progress=4.0)
+    try:
+        cookie_file = prepare_cookie_file()
+
+        def _cb(stage: str, progress: float | None, speed_bps: float | None, eta_seconds: float | None) -> None:
+            upd: dict[str, Any] = {"status": stage}
+            if progress is not None:
+                upd["progress"] = round(min(98.0, max(1.0, progress)), 1)
+            upd["speed_bps"] = speed_bps
+            upd["eta_seconds"] = eta_seconds
+            _update_job(job_id, **upd)
+
+        output, media_type, filename = process_live_download(
+            url, quality, fps, audio_bitrate, audio_format,
+            clip_mode, start_sec, end_sec, duration_sec,
+            workdir, cookie_file, progress_cb=_cb,
+        )
+        record_stat(
+            download_platform=detect_platform(url),
+            resolution="audio" if quality == "audio" else quality,
+            fmt=audio_format if quality == "audio" else "mp4",
+            owner=owner_bypass,
+            live=True,
+        )
+        _update_job(
+            job_id,
+            status="ready",
+            progress=100.0,
+            speed_bps=None,
+            eta_seconds=0,
+            file_path=str(output),
+            media_type=media_type,
+            filename=filename,
+            size_bytes=output.stat().st_size,
+        )
+    except Exception as error:
+        shutil.rmtree(workdir, ignore_errors=True)
+        if attempt is not None:
+            release_live_slot(client_ip, attempt)
+        record_stat(failed=True)
+        logger.exception("Live job %s failed", job_id)
+        msg = str(error) if isinstance(error, RuntimeError) else _friendly_download_error(error, url)
+        _update_job(job_id, status="error", progress=0.0, speed_bps=None, eta_seconds=None, error=msg, workdir=None)
+    finally:
+        if cookie_file:
+            Path(cookie_file).unlink(missing_ok=True)
 
 
 def _run_single_job(job_id: str, payload: DownloadRequest, client_ip: str, attempt: float | None, owner_bypass: bool) -> None:
@@ -1062,6 +1420,9 @@ async def public_config(response: Response) -> dict[str, Any]:
         "turnstile_enabled": TURNSTILE_ENABLED,
         "turnstile_site_key": TURNSTILE_SITE_KEY if TURNSTILE_ENABLED else None,
         "daily_limit": DOWNLOADS_PER_IP,
+        "live_daily_limit": LIVE_USES_PER_IP,
+        "live_max_seconds_standard": LIVE_MAX_SECONDS_STANDARD,
+        "live_max_seconds_owner": LIVE_MAX_SECONDS_OWNER,
         "max_standard_bulk": MAX_STANDARD_BULK,
         "audio_formats": ["mp3", "m4a"],
         "qualities": ["best", "2160", "1440", "1080", "720", "480", "360", "audio"],
@@ -1100,6 +1461,7 @@ async def owner_stats(request: Request) -> dict[str, Any]:
         "owner_downloads": data.get("owner_downloads", 0),
         "single_jobs": data.get("single_jobs", 0),
         "bulk_jobs": data.get("bulk_jobs", 0),
+        "live_jobs": data.get("live_jobs", 0),
         "failed_downloads": data.get("failed_downloads", 0),
         "preview_requests": data.get("preview_requests", 0),
         "preview_cache_hits": data.get("preview_cache_hits", 0),
@@ -1250,7 +1612,8 @@ async def create_job(payload: CreateJobRequest, request: Request) -> JSONRespons
     owner_bypass = has_owner_access(request.headers.get("x-owner-key"))
     await verify_turnstile_if_enabled(request, payload.turnstile_token, owner_bypass)
 
-    is_bulk = payload.mode == "bulk" or len(payload.urls) > 1
+    is_live = payload.mode == "live"
+    is_bulk = not is_live and (payload.mode == "bulk" or len(payload.urls) > 1)
     if is_bulk and not owner_bypass and len(payload.urls) > MAX_STANDARD_BULK:
         raise HTTPException(
             status_code=422,
@@ -1266,6 +1629,78 @@ async def create_job(payload: CreateJobRequest, request: Request) -> JSONRespons
 
     job_id = uuid.uuid4().hex
     now = time()
+
+    if is_live:
+        max_sec = LIVE_MAX_SECONDS_OWNER if owner_bypass else LIVE_MAX_SECONDS_STANDARD
+        start_sec: float | None = None
+        end_sec: float | None = None
+        dur_sec: int | None = None
+        if payload.clip_mode == "range":
+            try:
+                start_sec = parse_timestamp_seconds(payload.start_time)
+                end_sec = parse_timestamp_seconds(payload.end_time)
+            except ValueError as err:
+                raise HTTPException(status_code=422, detail=str(err)) from err
+            if end_sec <= start_sec:
+                raise HTTPException(status_code=422, detail="End time must be after start time.")
+            if end_sec - start_sec > max_sec:
+                mins = max_sec // 60
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Standard clips are limited to {mins} minutes. Choose a shorter range or activate an owner key.",
+                )
+        else:
+            dur_sec = int(payload.duration_seconds or 60)
+            if dur_sec > max_sec:
+                mins = max_sec // 60
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Standard live recording is limited to {mins} minutes. Choose a shorter duration or activate an owner key.",
+                )
+
+        attempt = None if owner_bypass else reserve_live_slot(client_ip)
+        with _jobs_lock:
+            _jobs[job_id] = {
+                "job_id": job_id,
+                "mode": "live",
+                "status": "queued",
+                "progress": 0.0,
+                "speed_bps": None,
+                "eta_seconds": None,
+                "filename": None,
+                "size_bytes": None,
+                "error": None,
+                "warning": None,
+                "owner_bypass": owner_bypass,
+                "created_at": now,
+                "updated_at": now,
+                "items": [],
+            }
+        _job_executor.submit(
+            _run_live_job,
+            job_id,
+            validated_urls[0],
+            payload.quality,
+            payload.fps,
+            payload.audio_bitrate,
+            payload.audio_format,
+            payload.clip_mode,
+            start_sec,
+            end_sec,
+            dur_sec,
+            client_ip,
+            attempt,
+            owner_bypass,
+        )
+        live_headers = {"Cache-Control": "no-store"}
+        if not owner_bypass:
+            live_headers["X-RateLimit-Limit"] = str(LIVE_USES_PER_IP)
+            live_headers["X-RateLimit-Remaining"] = str(get_remaining_live_quota(client_ip))
+        return JSONResponse(
+            status_code=202,
+            content={"job_id": job_id, "mode": "live", "owner_bypass": owner_bypass},
+            headers=live_headers,
+        )
 
     if not is_bulk:
         single_req = DownloadRequest(
