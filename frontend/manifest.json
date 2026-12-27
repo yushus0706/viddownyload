@@ -1,0 +1,69 @@
+{
+  "name": "yyyclips — Video & Audio Downloader",
+  "short_name": "yyyclips",
+  "description": "Fast, clean video and audio downloader for Instagram, YouTube, X, Pinterest, and bulk links.",
+  "start_url": "/viddownyload/?source=pwa",
+  "scope": "/viddownyload/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080B0F",
+  "theme_color": "#080B0F",
+  "categories": [
+    "utilities",
+    "multimedia",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "/viddownyload/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/viddownyload/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/viddownyload/assets/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/viddownyload/?share=1",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
+  "shortcuts": [
+    {
+      "name": "Bulk Downloader",
+      "short_name": "Bulk",
+      "url": "/viddownyload/bulk-video-downloader/",
+      "icons": [
+        {
+          "src": "/viddownyload/assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "YouTube to MP3",
+      "short_name": "MP3",
+      "url": "/viddownyload/youtube-to-mp3/",
+      "icons": [
+        {
+          "src": "/viddownyload/assets/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

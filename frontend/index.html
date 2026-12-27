@@ -1,99 +1,148 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000000">
-    <meta name="description" content="Prepare an authorized video download with your preferred quality and audio settings.">
-    <title>yyyclips | Video download</title>
+    <meta name="theme-color" content="#080b0f">
+    <title>yyyclips — Fast Online Video Downloader &amp; Video Saver (MP4, MP3)</title>
+    <meta name="description" content="Free online video downloader and video saver for YouTube, Instagram Reels, Stories, X (Twitter), Pinterest, and bulk links. Save HD MP4 or MP3/M4A fast with no popups.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://yushus0706.github.io/viddownyload/">
+    <link rel="alternate" hreflang="en" href="https://yushus0706.github.io/viddownyload/">
+    <link rel="alternate" hreflang="hi" href="https://yushus0706.github.io/viddownyload/hi/">
+    <link rel="alternate" hreflang="x-default" href="https://yushus0706.github.io/viddownyload/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="yyyclips">
+    <meta property="og:title" content="yyyclips — Fast Online Video Downloader &amp; Video Saver (MP4, MP3)">
+    <meta property="og:description" content="Free online video downloader and video saver for YouTube, Instagram Reels, Stories, X (Twitter), Pinterest, and bulk links. Save HD MP4 or MP3/M4A fast with no popups.">
+    <meta property="og:url" content="https://yushus0706.github.io/viddownyload/">
+    <meta property="og:image" content="https://yushus0706.github.io/viddownyload/assets/og-image.png">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="yyyclips — Fast Online Video Downloader &amp; Video Saver (MP4, MP3)">
+    <meta name="twitter:description" content="Free online video downloader and video saver for YouTube, Instagram Reels, Stories, X (Twitter), Pinterest, and bulk links. Save HD MP4 or MP3/M4A fast with no popups.">
+    <meta name="twitter:image" content="https://yushus0706.github.io/viddownyload/assets/og-image.png">
+    <link rel="icon" type="image/svg+xml" href="/viddownyload/assets/favicon.svg">
+    <link rel="apple-touch-icon" href="/viddownyload/assets/icon-192.png">
+    <link rel="manifest" href="/viddownyload/manifest.json">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:ital,wght@1,500;1,600;1,700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
-    <script src="app.js" defer></script>
+    <link rel="preconnect" href="https://viddownyload-be.onrender.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/viddownyload/assets/app.css">
+    <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"yyyclips — Fast online video downloader","url":"https://yushus0706.github.io/viddownyload/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Free online video downloader and video saver for YouTube, Instagram Reels, Stories, X (Twitter), Pinterest, and bulk links. Save HD MP4 or MP3/M4A fast with no popups.","inLanguage":"en"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is yyyclips free to use?","acceptedAnswer":{"@type":"Answer","text":"Yes. Standard visitors can save up to 5 public videos per IP every 24 hours with zero popups or forced sign-ups."}},{"@type":"Question","name":"Which websites are supported?","acceptedAnswer":{"@type":"Answer","text":"YouTube, YouTube Shorts, Instagram Reels and Stories, X (Twitter), Pinterest, TikTok, Facebook, Reddit, Vimeo, Twitch, and 1,000+ other public sources powered by yt-dlp."}},{"@type":"Question","name":"Can I extract audio only as MP3 or M4A?","acceptedAnswer":{"@type":"Answer","text":"Yes. Select Audio MP3 or Audio M4A above the download button and pick your preferred bitrate up to 320 kbps."}},{"@type":"Question","name":"How does recent history work?","acceptedAnswer":{"@type":"Answer","text":"Your last 15 links and thumbnails are stored strictly in your own browser using localStorage so you can re-load them quickly or clear them anytime."}}]}]</script>
+    <script src="/viddownyload/assets/app.js" defer></script>
   </head>
-  <body>
-    <main class="shell">
-      <header class="topbar">
-        <a class="wordmark" href="./" aria-label="yyyclips home">
-          <span class="brand-mark" aria-hidden="true"></span>
+  <body data-api-base="https://viddownyload-be.onrender.com" data-base-path="/viddownyload" data-default-mode="single" data-default-format="mp4">
+    <a class="sr-only" href="#main-tool">Skip to downloader</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="/viddownyload/" aria-label="yyyclips home">
+          <img class="brand-mark" src="/viddownyload/assets/favicon.svg" alt="" width="30" height="30">
           <span>yyyclips</span>
         </a>
-        <div class="topbar-actions">
-          <a class="appearance-button" href="bulk.html">Bulk download</a>
-          <span class="service-state"><span class="state-dot"></span> Ready when you are</span>
-          <a class="instagram-button" href="https://instagram.com/yyyashas" target="_blank" rel="noopener noreferrer" aria-label="Open @yyyashas on Instagram"><span class="instagram-logo" aria-hidden="true"></span></a>
-          <details class="appearance-menu" id="appearance-menu">
-            <summary class="appearance-button" aria-label="Change page colours">Palettes</summary>
-            <div class="appearance-panel" role="group" aria-label="Appearance settings">
-              <div class="appearance-heading">
-                <span>Colour palette</span>
-                <button class="text-button" id="default-palette" type="button">Default</button>
-              </div>
-              <div class="palette-grid" id="palette-grid">
-                <button class="palette-option" type="button" data-palette="1" aria-label="Palette 1, Midnight"><span class="palette-number">1</span><span class="palette-swatch swatch-1"></span></button>
-                <button class="palette-option" type="button" data-palette="2" aria-label="Palette 2, Calm"><span class="palette-number">2</span><span class="palette-swatch swatch-2"></span></button>
-                <button class="palette-option" type="button" data-palette="3" aria-label="Palette 3, Calm luxury"><span class="palette-number">3</span><span class="palette-swatch swatch-3"></span></button>
-                <button class="palette-option" type="button" data-palette="4" aria-label="Palette 4, Sunset"><span class="palette-number">4</span><span class="palette-swatch swatch-4"></span></button>
-                <button class="palette-option" type="button" data-palette="5" aria-label="Palette 5, Minimal"><span class="palette-number">5</span><span class="palette-swatch swatch-5"></span></button>
-                <button class="palette-option" type="button" data-palette="6" aria-label="Palette 6, Modern blue"><span class="palette-number">6</span><span class="palette-swatch swatch-6"></span></button>
-              </div>
-              <button class="theme-button" id="theme-button" type="button" aria-label="Switch to light mode"><span id="theme-icon" aria-hidden="true">☾</span><span id="theme-label">Dark mode</span></button>
-            </div>
-          </details>
-          <button class="mystery-button" id="mystery-button" type="button" aria-label="Reveal a little surprise" title="Psst...">✦</button>
-          <span class="easter-egg-message" id="easter-egg-message" role="status" aria-live="polite" hidden></span>
+        <nav class="header-nav" aria-label="Primary">
+          <a href="/viddownyload/" aria-current="page">Downloader</a><a href="/viddownyload/instagram-video-downloader/">Instagram</a><a href="/viddownyload/youtube-video-downloader/">YouTube</a><a href="/viddownyload/youtube-to-mp3/">MP3</a><a href="/viddownyload/bulk-video-downloader/">Bulk</a>
+        </nav>
+        <div class="header-actions">
+          <button class="icon-btn" id="owner-toggle" type="button" aria-expanded="false" aria-controls="owner-drawer">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-3 3 3 3"/></svg><span id="owner-btn-label">Owner</span>
+          </button>
+          <button class="icon-btn" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Light mode">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>
+          </button>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <section class="workspace" aria-labelledby="page-title">
-        <div class="intro">
-          <h1 id="page-title">Download whatever you want</h1>
+    <main class="page-shell" id="main-tool">
+      <section class="hero" aria-labelledby="page-h1">
+        <div class="hero-head">
+          <h1 id="page-h1">Fast online video downloader</h1>
+          <p class="hero-lead">Paste a public link from YouTube, Instagram, X, or Pinterest to save HD MP4 video, MP3/M4A audio, thumbnails, or captions.</p>
         </div>
 
-        <form class="download-panel" id="download-form" novalidate>
-          <label class="field-label" for="video-url">Video URL</label>
-          <div class="url-entry" id="url-entry">
-            <span class="link-symbol" aria-hidden="true">↗</span>
-            <input id="video-url" name="url" type="url" placeholder="Paste a video link here" autocomplete="url" required>
-            <button class="paste-button" id="paste-button" type="button">Paste</button>
+        <section class="owner-drawer" id="owner-drawer" aria-label="Owner access" hidden>
+          <div class="owner-drawer-head">
+            <h2 class="owner-drawer-title">Owner access</h2>
+            <span class="owner-status-pill" id="owner-status-pill">Not active</span>
+          </div>
+          <div class="owner-row">
+            <label class="sr-only" for="owner-key-input">Enter owner key</label>
+            <input id="owner-key-input" type="password" placeholder="Enter owner key" autocomplete="off" spellcheck="false">
+            <button class="mini-btn" id="owner-save-btn" type="button">Activate</button>
+            <button class="mini-btn" id="owner-clear-btn" type="button">Remove</button>
+            <button class="mini-btn" id="owner-stats-btn" type="button" hidden>Usage overview</button>
+          </div>
+          <div id="owner-stats-panel" hidden></div>
+        </section>
+
+        <section class="tool-card" aria-label="Video downloader tool">
+          <div class="mode-switch" role="group" aria-label="Download mode">
+            <button class="mode-btn" id="mode-single" type="button" aria-pressed="true">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 1 0 7.07 7.07L13 19.07"/></svg><span>Single link</span>
+            </button>
+            <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="false">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Bulk queue</span>
+            </button>
           </div>
 
-          <article class="preview-card" id="preview-card" aria-live="polite" hidden>
-            <img class="preview-thumbnail" id="preview-thumbnail" alt="Video thumbnail" referrerpolicy="no-referrer" hidden>
-            <div class="preview-details">
-              <span class="preview-kicker">Video preview</span>
-              <h2 id="preview-title"></h2>
-              <p id="preview-meta"></p>
+          <div id="single-pane" class="field-group">
+            <label class="field-label" for="video-url">Video link</label>
+            <div class="url-box" id="url-box">
+              <input id="video-url" type="url" inputmode="url" placeholder="Paste a video link from YouTube, Instagram, X, or Pinterest" autocomplete="off" spellcheck="false">
+              <button class="url-clear-btn" id="clear-url-btn" type="button" aria-label="Clear" hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+              <button class="paste-btn" id="paste-btn" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg><span>Paste</span></button>
             </div>
-          </article>
+            <div class="detect-row" id="detect-row" aria-live="polite">
+              <span class="platform-chip" id="platform-chip" hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg><span id="platform-text"></span></span>
+              <span class="validation-msg" id="validation-msg"></span>
+            </div>
+          </div>
 
-          <div class="settings-grid">
-            <div class="setting">
-              <label class="field-label" for="quality">Video quality</label>
-              <select id="quality" name="quality">
+          <div id="bulk-pane" class="field-group" hidden>
+            <div class="field-header">
+              <label class="field-label" for="bulk-urls">Multiple video links (one per line)</label>
+              <button class="mini-btn" id="bulk-paste-btn" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg><span>Paste</span></button>
+            </div>
+            <textarea class="bulk-textarea" id="bulk-urls" placeholder="https://www.instagram.com/reel/...
+https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
+            <div class="bulk-meta-row">
+              <span class="bulk-count" id="bulk-count">0 unique links · 3 max per batch</span>
+            </div>
+          </div>
+
+          <div class="format-pills" role="group" aria-label="Output format">
+            <button class="pill-btn" id="fmt-mp4" type="button" aria-pressed="true">MP4 Video</button>
+            <button class="pill-btn" id="fmt-mp3" type="button" aria-pressed="false">Audio MP3</button>
+            <button class="pill-btn" id="fmt-m4a" type="button" aria-pressed="false">Audio M4A</button>
+          </div>
+
+          <div class="settings-row three" id="settings-row">
+            <div class="select-wrap" id="quality-wrap">
+              <label for="quality-select">Resolution</label>
+              <select id="quality-select">
                 <option value="best">Best available</option>
                 <option value="2160">2160p · 4K</option>
                 <option value="1440">1440p · 2K</option>
-                <option value="1080">1080p · Full HD</option>
+                <option value="1080">1080p · HD</option>
                 <option value="720">720p · HD</option>
                 <option value="480">480p</option>
                 <option value="360">360p</option>
-                <option value="audio">Audio only · MP3</option>
               </select>
             </div>
-            <div class="setting" id="fps-setting">
-              <label class="field-label" for="fps">Frame rate</label>
-              <select id="fps" name="fps">
-                <option value="source">Auto · source FPS</option>
-                <option value="60">Up to 60 FPS</option>
-                <option value="30">Up to 30 FPS</option>
-                <option value="24">Up to 24 FPS</option>
+            <div class="select-wrap" id="fps-wrap">
+              <label for="fps-select">Frame rate</label>
+              <select id="fps-select">
+                <option value="source">Auto FPS</option>
+                <option value="60">60 FPS max</option>
+                <option value="30">30 FPS max</option>
+                <option value="24">24 FPS max</option>
               </select>
             </div>
-            <div class="setting" id="bitrate-setting">
-              <label class="field-label" for="audio-bitrate">Audio bitrate</label>
-              <select id="audio-bitrate" name="audio_bitrate">
+            <div class="select-wrap" id="bitrate-wrap">
+              <label for="bitrate-select">Audio bitrate</label>
+              <select id="bitrate-select">
                 <option value="320">320 kbps</option>
                 <option value="256">256 kbps</option>
                 <option value="192" selected>192 kbps</option>
@@ -103,51 +152,141 @@
             </div>
           </div>
 
-          <div class="notice" role="note">
-            <span class="notice-mark" aria-hidden="true">i</span>
-            <p>Supports public links from YouTube, X, TikTok, Instagram, Facebook, Patreon, Vimeo, Twitch, Reddit, and 1,000+ other yt-dlp-supported sites. Private or membership-only posts may require authorization.</p>
+          <div class="preview-box" id="preview-skeleton" aria-hidden="true" hidden>
+            <div class="preview-layout">
+              <div class="skeleton sk-thumb"></div>
+              <div>
+                <div class="skeleton sk-line"></div>
+                <div class="skeleton sk-line short"></div>
+                <div class="skeleton sk-btn"></div>
+                <div class="skeleton sk-btn"></div>
+              </div>
+            </div>
           </div>
 
-          <p class="privacy-note">Standard limit: 5 downloads per IP every 24 hours.</p>
+          <article class="preview-box" id="preview-box" aria-live="polite" hidden>
+            <div class="preview-layout">
+              <div class="preview-thumb-wrap">
+                <img id="preview-thumb" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Video thumbnail" loading="eager" decoding="async" referrerpolicy="no-referrer">
+              </div>
+              <div class="preview-info">
+                <h2 class="preview-title" id="preview-title"></h2>
+                <p class="preview-meta" id="preview-meta"></p>
+                <div class="preview-actions">
+                  <a class="mini-btn" id="save-thumb-btn" href="#" download rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/></svg><span>Save Thumbnail</span></a>
+                  <button class="mini-btn" id="copy-caption-btn" type="button" hidden><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy Caption</span></button>
+                  <button class="mini-btn" id="copy-tags-btn" type="button" hidden>Copy Hashtags</button>
+                </div>
+              </div>
+            </div>
+            <p class="caption-preview" id="caption-preview" hidden></p>
+          </article>
 
-          <details class="owner-access">
-            <summary>Owner access</summary>
-            <label class="field-label" for="owner-key">Owner key</label>
-            <input id="owner-key" type="password" autocomplete="off" spellcheck="false">
-          </details>
+          <div class="banner banner-error" id="alert-banner" role="alert" hidden>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3h.01"/></svg><span id="alert-text"></span>
+          </div>
 
-          <div class="alert" id="alert" role="alert" hidden></div>
-          <p class="preview-status" id="preview-status" role="status" aria-live="polite" hidden></p>
+          <div class="turnstile-slot" id="turnstile-slot" hidden></div>
 
-          <section class="support-panel" id="support-panel" aria-labelledby="support-title" hidden>
-            <h2 id="support-title">You've reached today's limit</h2>
-            <p>Your five downloads have been used. You can support yyyclips with a voluntary UPI donation, or come back when your 24-hour limit resets.</p>
-            <a class="support-link" href="upi://pay?pa=solutionpointindia9%40okaxis&amp;pn=yyyclips&amp;cu=INR&amp;tn=Support%20yyyclips">Donate with UPI</a>
-            <p class="upi-row"><span>UPI ID <strong>solutionpointindia9@okaxis</strong></span><button class="copy-button" id="copy-upi-button" type="button">Copy</button></p>
-            <p class="support-note">Donations are not processed or verified here and do not unlock downloads automatically. Your limit resets after 24 hours.</p>
-          </section>
-
-          <div class="action-row">
-            <button class="preview-button" id="preview-button" type="button">Preview</button>
-            <button class="download-button" id="download-button" type="submit">
-              <span class="button-label">Download video</span>
-              <span class="button-arrow" aria-hidden="true">↗</span>
+          <div class="action-bar" id="single-actions">
+            <button class="btn-secondary" id="preview-btn" type="button">Preview</button>
+            <button class="btn-primary" id="download-btn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14"/></svg><span id="download-btn-text">Download Video</span>
             </button>
           </div>
 
-          <section class="progress" id="progress" aria-live="polite" hidden>
-            <div class="progress-heading">
-              <span class="spinner" aria-hidden="true"></span>
-              <span id="progress-message">Connecting to the cloud server...</span>
-            </div>
-            <div class="progress-track"><span id="progress-fill"></span></div>
-          </section>
-        </form>
+          <div class="action-bar bulk" id="bulk-actions" hidden>
+            <button class="btn-secondary" id="copy-links-btn" type="button"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy Direct Links</span></button>
+            <button class="btn-primary" id="bulk-download-btn" type="button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14"/></svg><span id="bulk-download-text">Download All as ZIP</span>
+            </button>
+          </div>
 
-        <footer class="page-footer">
-          <span>MP4 &amp; MP3</span>
-        </footer>
+          <section class="progress-card" id="progress-card" aria-live="polite" hidden>
+            <div class="progress-top">
+              <span class="progress-label"><span class="spinner" id="progress-spinner" aria-hidden="true"></span><span id="progress-stage">Starting...</span></span>
+              <span class="progress-stats" id="progress-stats"></span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            <ul class="queue-list" id="queue-list" hidden></ul>
+          </section>
+
+          <div class="direct-links-box" id="direct-links-box" hidden>
+            <div class="field-header">
+              <span class="field-label">Direct stream links</span>
+              <button class="mini-btn" id="direct-links-copy-btn" type="button">Copy all</button>
+            </div>
+            <textarea id="direct-links-text" readonly aria-label="Direct stream links"></textarea>
+          </div>
+
+          <p class="quota-line" id="quota-line">Standard limit: 5 downloads per IP / 24h · Bulk up to 3 links</p>
+        </section>
       </section>
+
+      <section class="history-section" id="history-section" aria-labelledby="history-heading" hidden>
+        <div class="section-head">
+          <h2 id="history-heading">Recent links</h2>
+          <button class="text-action" id="clear-history-btn" type="button">Clear history</button>
+        </div>
+        <ul class="history-list" id="history-list"></ul>
+      </section>
+
+      <div class="seo-content">
+        <section class="seo-block" aria-labelledby="how-heading">
+          <h2 id="how-heading">How to save a video in three steps</h2>
+          <ol class="steps-list">
+            <li><span class="step-num">01</span><h3>Copy a public video link</h3><p>Grab the URL from YouTube, Instagram, X, Pinterest, TikTok, or any other supported public post.</p></li>
+            <li><span class="step-num">02</span><h3>Tap Paste &amp; choose format</h3><p>yyyclips auto-detects the platform, loads a preview with thumbnail and caption, and lets you pick MP4, MP3, or M4A.</p></li>
+            <li><span class="step-num">03</span><h3>Save directly to your device</h3><p>Track live download speed and save the finished file straight to your phone or computer with zero popups.</p></li>
+          </ol>
+        </section>
+
+        <section class="seo-block" aria-labelledby="intro-heading">
+          <h2 id="intro-heading">Built for fast mobile saving without clutter</h2>
+          <p>Most online video saver websites bury the download button under fake timers, pop-unders, and bloated scripts. yyyclips keeps the downloader above the fold, auto-detects the pasted platform, and uses native MP4 stream-copying on the server so downloads finish faster.</p>
+          <p>Install yyyclips as a lightweight Progressive Web App on Android to share links directly from Instagram or YouTube into the downloader—or use bulk mode to grab several links as a single ZIP file.</p>
+        </section>
+
+        <section class="seo-block" aria-labelledby="faq-heading">
+          <h2 id="faq-heading">Frequently asked questions</h2>
+          <div class="faq-list">
+          <details class="faq-item" open><summary>Is yyyclips free to use?</summary><div class="faq-answer">Yes. Standard visitors can save up to 5 public videos per IP every 24 hours with zero popups or forced sign-ups.</div></details>
+          <details class="faq-item"><summary>Which websites are supported?</summary><div class="faq-answer">YouTube, YouTube Shorts, Instagram Reels and Stories, X (Twitter), Pinterest, TikTok, Facebook, Reddit, Vimeo, Twitch, and 1,000+ other public sources powered by yt-dlp.</div></details>
+          <details class="faq-item"><summary>Can I extract audio only as MP3 or M4A?</summary><div class="faq-answer">Yes. Select Audio MP3 or Audio M4A above the download button and pick your preferred bitrate up to 320 kbps.</div></details>
+          <details class="faq-item"><summary>How does recent history work?</summary><div class="faq-answer">Your last 15 links and thumbnails are stored strictly in your own browser using localStorage so you can re-load them quickly or clear them anytime.</div></details>
+          </div>
+        </section>
+
+        <section class="seo-block" aria-labelledby="tools-heading">
+          <h2 id="tools-heading">More free downloaders</h2>
+          <div class="tools-directory">
+          <a class="tool-link" href="/viddownyload/instagram-video-downloader/"><strong>Instagram Video &amp; Reels</strong><span>Insta video downloader</span></a>
+          <a class="tool-link" href="/viddownyload/instagram-stories-saver/"><strong>Instagram Stories Saver</strong><span>Public story downloader</span></a>
+          <a class="tool-link" href="/viddownyload/youtube-video-downloader/"><strong>YouTube to MP4</strong><span>HD &amp; 4K video download</span></a>
+          <a class="tool-link" href="/viddownyload/youtube-shorts-downloader/"><strong>YouTube Shorts Saver</strong><span>Vertical HD clips</span></a>
+          <a class="tool-link" href="/viddownyload/youtube-to-mp3/"><strong>YouTube to MP3</strong><span>MP3 &amp; M4A audio saver</span></a>
+          <a class="tool-link" href="/viddownyload/twitter-video-downloader/"><strong>X / Twitter Video</strong><span>Twitter video saver</span></a>
+          <a class="tool-link" href="/viddownyload/pinterest-video-downloader/"><strong>Pinterest Video Saver</strong><span>Pin videos &amp; covers</span></a>
+          <a class="tool-link" href="/viddownyload/bulk-video-downloader/"><strong>Bulk Video Downloader</strong><span>Batch saver as ZIP</span></a>
+          </div>
+        </section>
+      </div>
     </main>
+
+    <footer class="site-footer">
+      <div class="footer-top">
+        <div class="footer-links">
+          <a href="/viddownyload/">English</a>
+          <a href="/viddownyload/hi/" hreflang="hi">हिन्दी</a>
+          <a href="/viddownyload/bulk-video-downloader/">Bulk ZIP</a>
+          <a href="/viddownyload/youtube-to-mp3/">MP3 / M4A</a>
+          <a href="https://instagram.com/yyyashas" target="_blank" rel="noopener noreferrer">@yyyashas</a>
+        </div>
+        <a class="support-pill" href="https://www.buymeacoffee.com/yyyclips" target="_blank" rel="noopener noreferrer">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a3 3 0 0 1 0 6h-1M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8Z"/><path d="M6 2v3m4-3v3m4-3v3"/></svg><span>Support on Buy Me a Coffee</span>
+        </a>
+      </div>
+      <p class="footer-note">yyyclips is intended for saving public media you own or have permission to download. Not affiliated with YouTube, Instagram, X, or Pinterest. © 2026 yyyclips.</p>
+    </footer>
   </body>
 </html>
