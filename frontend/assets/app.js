@@ -325,8 +325,11 @@
   }
 
   // ---------------- Owner Key & Stats ----------------
+  const defaultUrlPlaceholder = el.urlInput?.getAttribute("placeholder") || "";
   function updateQuotaLine() {
     if (!el.quotaLine) return;
+    const hasBulk = Boolean(el.modeBulk);
+    const hasLive = Boolean(el.modeLive);
     if (state.ownerActive) {
       el.quotaLine.textContent =
         state.mode === "live"
@@ -337,7 +340,10 @@
       el.quotaLine.textContent = `Live / Clip limit: ${state.liveDailyLimit} free uses per IP / 24h · Up to ${Math.round(state.liveMaxStdSec / 60)} min per clip`;
       el.quotaLine.classList.remove("is-owner");
     } else {
-      el.quotaLine.textContent = `Standard limit: ${state.dailyLimit} downloads per IP / 24h · Bulk up to ${state.maxBulk} links · Live/Clip: ${state.liveDailyLimit} free`;
+      const parts = [`Standard limit: ${state.dailyLimit} downloads per IP / 24h`];
+      if (hasBulk) parts.push(`Bulk up to ${state.maxBulk} links`);
+      if (hasLive) parts.push(`Live/Clip: ${state.liveDailyLimit} free`);
+      el.quotaLine.textContent = parts.join(" · ");
       el.quotaLine.classList.remove("is-owner");
     }
   }
@@ -505,6 +511,7 @@
   function setMode(mode) {
     let next = ["bulk", "live"].includes(mode) ? mode : "single";
     if (next === "bulk" && !el.modeBulk) next = "single";
+    if (next === "live" && !el.modeLive) next = "single";
     state.mode = next;
     const isBulk = state.mode === "bulk";
     const isLive = state.mode === "live";
@@ -516,6 +523,11 @@
     if (el.livePane) el.livePane.hidden = !isLive;
     if (el.singleActions) el.singleActions.hidden = isBulk;
     if (el.bulkActions) el.bulkActions.hidden = !isBulk;
+    if (el.urlInput) {
+      el.urlInput.placeholder = isLive
+        ? "Paste a YouTube live, replay, Twitch VOD, or long video URL"
+        : defaultUrlPlaceholder;
+    }
     if (isBulk) {
       if (el.previewBox) el.previewBox.hidden = true;
       if (el.previewSkeleton) el.previewSkeleton.hidden = true;
@@ -539,8 +551,8 @@
     el.fmtM4a?.setAttribute("aria-pressed", String(state.format === "m4a"));
     if (el.qualityWrap) el.qualityWrap.hidden = isAudio;
     if (el.fpsWrap) el.fpsWrap.hidden = isAudio;
-    if (el.bitrateWrap) el.bitrateWrap.hidden = false;
-    if (el.settingsRow) el.settingsRow.className = isAudio ? "settings-row one" : "settings-row three";
+    if (el.bitrateWrap) el.bitrateWrap.hidden = !isAudio;
+    if (el.settingsRow) el.settingsRow.className = isAudio ? "settings-row one" : "settings-row";
     if (el.downloadBtnText && !state.busy) {
       el.downloadBtnText.textContent =
         state.mode === "live"
@@ -770,8 +782,12 @@
     }
     if (el.liveChip) el.liveChip.hidden = !data.is_live;
     if (data.is_live) {
-      setMode("live");
-      setClipMode("from_now");
+      if (el.modeLive) {
+        setMode("live");
+        setClipMode("from_now");
+      } else {
+        showBanner("This link is a live stream — use the Live / Clip page to record a chosen duration.", "warn");
+      }
     }
     el.previewBox.hidden = false;
   }

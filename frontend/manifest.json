@@ -1,7 +1,7 @@
 {
   "name": "yyyclips — Video & Audio Downloader",
   "short_name": "yyyclips",
-  "description": "Fast, clean video and audio downloader for Instagram, YouTube, X, Pinterest, and bulk links.",
+  "description": "Fast video and audio downloader for YouTube, Instagram, X, Pinterest, TikTok, Facebook, Reddit, Vimeo, Twitch, and bulk or live clips.",
   "start_url": "/viddownyload/?source=pwa",
   "scope": "/viddownyload/",
   "display": "standalone",

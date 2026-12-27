@@ -9,7 +9,7 @@ const BASE = (SITE.basePath || "").replace(/\/$/, "");
 const withBase = (p) => `${BASE}${p.startsWith("/") ? p : `/${p}`}`;
 const absUrl = (p) => `${SITE.domain}${withBase(p)}`;
 const OG_IMAGE = absUrl(SITE.ogImagePath || "/assets/og-image.png");
-const ASSET_VER = "3";
+const ASSET_VER = "4";
 
 const esc = (str) =>
   String(str ?? "")
@@ -110,28 +110,28 @@ function renderPage(page) {
     .join("\n          ");
 
   const introHtml = page.introParagraphs.map((p) => `<p>${esc(p)}</p>`).join("\n          ");
-  const isLivePage = page.defaultMode === "live";
-  const modeSwitchHtml = isLivePage
-    ? `<div class="mode-switch two" role="group" aria-label="Download mode">
-            <button class="mode-btn" id="mode-single" type="button" aria-pressed="false">
-              ${ICONS.link}<span>${esc(t.modeSingle)}</span>
-            </button>
-            <button class="mode-btn" id="mode-live" type="button" aria-pressed="true">
-              ${ICONS.radio}<span>${esc(t.modeLive)}</span>
-            </button>
+  const modes = Array.isArray(page.modes) && page.modes.length ? page.modes : ["single", "bulk"];
+  const hasBulk = modes.includes("bulk");
+  const hasLive = modes.includes("live");
+  const modeMeta = {
+    single: { id: "mode-single", icon: ICONS.link, label: t.modeSingle },
+    bulk: { id: "mode-bulk", icon: ICONS.layers, label: t.modeBulk },
+    live: { id: "mode-live", icon: ICONS.radio, label: t.modeLive },
+  };
+  const modeSwitchClass = modes.length === 3 ? "three" : modes.length === 2 ? "two" : "one";
+  const modeSwitchHtml =
+    modes.length > 1
+      ? `<div class="mode-switch ${modeSwitchClass}" role="group" aria-label="Download mode">
+            ${modes
+              .map(
+                (m) => `<button class="mode-btn" id="${modeMeta[m].id}" type="button" aria-pressed="${page.defaultMode === m ? "true" : "false"}">
+              ${modeMeta[m].icon}<span>${esc(modeMeta[m].label)}</span>
+            </button>`
+              )
+              .join("\n            ")}
           </div>`
-    : `<div class="mode-switch three" role="group" aria-label="Download mode">
-            <button class="mode-btn" id="mode-single" type="button" aria-pressed="${page.defaultMode === "single" ? "true" : "false"}">
-              ${ICONS.link}<span>${esc(t.modeSingle)}</span>
-            </button>
-            <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="${page.defaultMode === "bulk" ? "true" : "false"}">
-              ${ICONS.layers}<span>${esc(t.modeBulk)}</span>
-            </button>
-            <button class="mode-btn" id="mode-live" type="button" aria-pressed="false">
-              ${ICONS.radio}<span>${esc(t.modeLive)}</span>
-            </button>
-          </div>`;
-  const bulkPaneHtml = isLivePage
+      : "";
+  const bulkPaneHtml = !hasBulk
     ? ""
     : `<div id="bulk-pane" class="field-group"${page.defaultMode === "bulk" ? "" : " hidden"}>
             <div class="field-header">
@@ -143,13 +143,51 @@ function renderPage(page) {
               <span class="bulk-count" id="bulk-count">0 unique links · 3 max per batch</span>
             </div>
           </div>`;
-  const bulkActionsHtml = isLivePage
+  const bulkActionsHtml = !hasBulk
     ? ""
     : `<div class="action-bar bulk" id="bulk-actions"${page.defaultMode === "bulk" ? "" : " hidden"}>
             <button class="btn-secondary" id="copy-links-btn" type="button">${ICONS.copy}<span>${esc(t.copyLinksBtn)}</span></button>
             <button class="btn-primary" id="bulk-download-btn" type="button">
               ${ICONS.download}<span id="bulk-download-text">${esc(t.bulkDownloadBtn)}</span>
             </button>
+          </div>`;
+  const livePaneHtml = !hasLive
+    ? ""
+    : `<div id="live-pane" class="live-pane"${page.defaultMode === "live" ? "" : " hidden"}>
+            <div class="clip-submode" role="group" aria-label="Clip or record mode">
+              <button class="sub-btn" id="clip-mode-range" type="button" aria-pressed="true">${esc(t.clipRange)}</button>
+              <button class="sub-btn" id="clip-mode-now" type="button" aria-pressed="false">${esc(t.clipNow)}</button>
+            </div>
+            <div id="clip-range-fields" class="clip-grid">
+              <div class="input-wrap">
+                <label for="clip-start">${esc(t.fromLabel)}</label>
+                <input id="clip-start" type="text" value="00:00" placeholder="00:00" inputmode="text" autocomplete="off">
+              </div>
+              <div class="input-wrap">
+                <label for="clip-end">${esc(t.toLabel)}</label>
+                <input id="clip-end" type="text" value="01:00" placeholder="01:00" inputmode="text" autocomplete="off">
+              </div>
+              <div class="preset-row">
+                <button class="chip-btn" type="button" data-range="00:00,00:30">0:00–0:30</button>
+                <button class="chip-btn" type="button" data-range="00:00,01:00">0:00–1:00</button>
+                <button class="chip-btn" type="button" data-range="00:00,03:00">0:00–3:00</button>
+                <button class="chip-btn" type="button" data-range="00:00,05:00">0:00–5:00</button>
+                <span class="clip-length tabular" id="clip-length-label">Clip length: 1m 0s</span>
+              </div>
+            </div>
+            <div id="clip-now-fields" class="clip-now-wrap" hidden>
+              <div class="preset-row">
+                <button class="chip-btn" type="button" data-dur="30">30s</button>
+                <button class="chip-btn is-selected" type="button" data-dur="60">1m</button>
+                <button class="chip-btn" type="button" data-dur="120">2m</button>
+                <button class="chip-btn" type="button" data-dur="300">5m</button>
+                <button class="chip-btn" type="button" data-dur="600">10m</button>
+              </div>
+              <div class="input-wrap">
+                <label for="live-duration-sec">${esc(t.durationLabel)}</label>
+                <input id="live-duration-sec" type="number" min="5" max="3600" value="60" inputmode="numeric">
+              </div>
+            </div>
           </div>`;
 
   return `<!doctype html>
@@ -245,42 +283,7 @@ function renderPage(page) {
             </div>
           </div>
 
-          <div id="live-pane" class="live-pane"${page.defaultMode === "live" ? "" : " hidden"}>
-            <div class="clip-submode" role="group" aria-label="Clip or record mode">
-              <button class="sub-btn" id="clip-mode-range" type="button" aria-pressed="true">${esc(t.clipRange)}</button>
-              <button class="sub-btn" id="clip-mode-now" type="button" aria-pressed="false">${esc(t.clipNow)}</button>
-            </div>
-            <div id="clip-range-fields" class="clip-grid">
-              <div class="input-wrap">
-                <label for="clip-start">${esc(t.fromLabel)}</label>
-                <input id="clip-start" type="text" value="00:00" placeholder="00:00" inputmode="text" autocomplete="off">
-              </div>
-              <div class="input-wrap">
-                <label for="clip-end">${esc(t.toLabel)}</label>
-                <input id="clip-end" type="text" value="01:00" placeholder="01:00" inputmode="text" autocomplete="off">
-              </div>
-              <div class="preset-row">
-                <button class="chip-btn" type="button" data-range="00:00,00:30">0:00–0:30</button>
-                <button class="chip-btn" type="button" data-range="00:00,01:00">0:00–1:00</button>
-                <button class="chip-btn" type="button" data-range="00:00,03:00">0:00–3:00</button>
-                <button class="chip-btn" type="button" data-range="00:00,05:00">0:00–5:00</button>
-                <span class="clip-length tabular" id="clip-length-label">Clip length: 1m 0s</span>
-              </div>
-            </div>
-            <div id="clip-now-fields" class="clip-now-wrap" hidden>
-              <div class="preset-row">
-                <button class="chip-btn" type="button" data-dur="30">30s</button>
-                <button class="chip-btn is-selected" type="button" data-dur="60">1m</button>
-                <button class="chip-btn" type="button" data-dur="120">2m</button>
-                <button class="chip-btn" type="button" data-dur="300">5m</button>
-                <button class="chip-btn" type="button" data-dur="600">10m</button>
-              </div>
-              <div class="input-wrap">
-                <label for="live-duration-sec">${esc(t.durationLabel)}</label>
-                <input id="live-duration-sec" type="number" min="5" max="3600" value="60" inputmode="numeric">
-              </div>
-            </div>
-          </div>
+          ${livePaneHtml}
 
           ${bulkPaneHtml}
 
@@ -290,7 +293,7 @@ function renderPage(page) {
             <button class="pill-btn" id="fmt-m4a" type="button" aria-pressed="${page.defaultFormat === "m4a" ? "true" : "false"}">${esc(t.fmtM4a)}</button>
           </div>
 
-          <div class="settings-row ${page.defaultFormat === "mp4" ? "three" : "one"}" id="settings-row">
+          <div class="settings-row ${page.defaultFormat === "mp4" ? "" : "one"}" id="settings-row">
             <div class="select-wrap" id="quality-wrap"${page.defaultFormat === "mp4" ? "" : " hidden"}>
               <label for="quality-select">${esc(t.qualityLabel)}</label>
               <select id="quality-select">
@@ -312,7 +315,7 @@ function renderPage(page) {
                 <option value="24">24 FPS max</option>
               </select>
             </div>
-            <div class="select-wrap" id="bitrate-wrap">
+            <div class="select-wrap" id="bitrate-wrap"${page.defaultFormat === "mp4" ? " hidden" : ""}>
               <label for="bitrate-select">${esc(t.bitrateLabel)}</label>
               <select id="bitrate-select">
                 <option value="320">320 kbps</option>
@@ -432,6 +435,7 @@ function renderPage(page) {
         <div class="footer-links">
           <a href="${withBase("/")}">English</a>
           <a href="${withBase("/hi/")}" hreflang="hi">हिन्दी</a>
+          <a href="${withBase("/live-stream-downloader/")}">Live / Clip</a>
           <a href="${withBase("/bulk-video-downloader/")}">Bulk ZIP</a>
           <a href="${withBase("/youtube-to-mp3/")}">MP3 / M4A</a>
           <a href="${SITE.instagramUrl}" target="_blank" rel="noopener noreferrer">@yyyashas</a>
@@ -477,7 +481,7 @@ function buildManifest() {
     {
       name: `${SITE.name} — Video & Audio Downloader`,
       short_name: SITE.name,
-      description: "Fast, clean video and audio downloader for Instagram, YouTube, X, Pinterest, and bulk links.",
+      description: "Fast video and audio downloader for YouTube, Instagram, X, Pinterest, TikTok, Facebook, Reddit, Vimeo, Twitch, and bulk or live clips.",
       start_url: withBase("/?source=pwa"),
       scope: withBase("/"),
       display: "standalone",

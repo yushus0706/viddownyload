@@ -1148,7 +1148,7 @@ def process_live_download(
             res = subprocess.run(fb_cmd, capture_output=True, text=True, timeout=hard_timeout, check=False)
             if res.returncode != 0 or not output.is_file() or output.stat().st_size == 0:
                 logger.error("Live recording failed: %s / %s", stderr_text[-1000:], res.stderr[-1000:])
-                raise RuntimeError("Could not record this live stream. Try using Time Range mode or a different link.")
+                raise RuntimeError("Could not record this live stream. Live recording works best with public YouTube and Twitch streams—or try Time Range mode.")
         else:
             logger.error("Live audio recording failed: %s", stderr_text[-1000:])
             raise RuntimeError("Could not record audio from this live stream.")

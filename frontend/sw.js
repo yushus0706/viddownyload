@@ -1,9 +1,9 @@
-const CACHE_VERSION = "yyyclips-v3";
+const CACHE_VERSION = "yyyclips-v4";
 const HOME_URL = "/viddownyload/";
 const STATIC_ASSETS = [
   "/viddownyload/",
-  "/viddownyload/assets/app.css?v=3",
-  "/viddownyload/assets/app.js?v=3",
+  "/viddownyload/assets/app.css?v=4",
+  "/viddownyload/assets/app.js?v=4",
   "/viddownyload/assets/favicon.svg",
   "/viddownyload/assets/icon-192.png",
   "/viddownyload/manifest.json"

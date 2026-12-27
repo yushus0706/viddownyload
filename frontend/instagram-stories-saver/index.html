@@ -27,9 +27,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://viddownyload-be.onrender.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/viddownyload/assets/app.css?v=3">
+    <link rel="stylesheet" href="/viddownyload/assets/app.css?v=4">
     <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebApplication","name":"yyyclips — Instagram stories saver","url":"https://yushus0706.github.io/viddownyload/instagram-stories-saver/","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Download public Instagram stories fast as MP4 or save the story cover image. Clean, mobile-first Instagram story downloader with no login popups.","inLanguage":"en"},{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can I download private account stories?","acceptedAnswer":{"@type":"Answer","text":"No. Private stories and Close Friends stories cannot be accessed publicly."}},{"@type":"Question","name":"What format are saved stories?","acceptedAnswer":{"@type":"Answer","text":"Video stories are saved in widely compatible MP4 format, and cover images can be downloaded from the preview card."}}]}]</script>
-    <script src="/viddownyload/assets/app.js?v=3" defer></script>
+    <script src="/viddownyload/assets/app.js?v=4" defer></script>
   </head>
   <body data-api-base="https://viddownyload-be.onrender.com" data-base-path="/viddownyload" data-default-mode="single" data-default-format="mp4">
     <a class="sr-only" href="#main-tool">Skip to downloader</a>
@@ -76,15 +76,12 @@
         </section>
 
         <section class="tool-card" aria-label="Video downloader tool">
-          <div class="mode-switch three" role="group" aria-label="Download mode">
+          <div class="mode-switch two" role="group" aria-label="Download mode">
             <button class="mode-btn" id="mode-single" type="button" aria-pressed="true">
               <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l2.83-2.83a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.1 13.83a5 5 0 1 0 7.07 7.07L13 19.07"/></svg><span>Single</span>
             </button>
             <button class="mode-btn" id="mode-bulk" type="button" aria-pressed="false">
               <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></svg><span>Bulk</span>
-            </button>
-            <button class="mode-btn" id="mode-live" type="button" aria-pressed="false">
-              <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"/></svg><span>Live / Clip</span>
             </button>
           </div>
 
@@ -102,42 +99,7 @@
             </div>
           </div>
 
-          <div id="live-pane" class="live-pane" hidden>
-            <div class="clip-submode" role="group" aria-label="Clip or record mode">
-              <button class="sub-btn" id="clip-mode-range" type="button" aria-pressed="true">Time range (From → To)</button>
-              <button class="sub-btn" id="clip-mode-now" type="button" aria-pressed="false">Record live now</button>
-            </div>
-            <div id="clip-range-fields" class="clip-grid">
-              <div class="input-wrap">
-                <label for="clip-start">From (MM:SS or HH:MM:SS)</label>
-                <input id="clip-start" type="text" value="00:00" placeholder="00:00" inputmode="text" autocomplete="off">
-              </div>
-              <div class="input-wrap">
-                <label for="clip-end">To (MM:SS or HH:MM:SS)</label>
-                <input id="clip-end" type="text" value="01:00" placeholder="01:00" inputmode="text" autocomplete="off">
-              </div>
-              <div class="preset-row">
-                <button class="chip-btn" type="button" data-range="00:00,00:30">0:00–0:30</button>
-                <button class="chip-btn" type="button" data-range="00:00,01:00">0:00–1:00</button>
-                <button class="chip-btn" type="button" data-range="00:00,03:00">0:00–3:00</button>
-                <button class="chip-btn" type="button" data-range="00:00,05:00">0:00–5:00</button>
-                <span class="clip-length tabular" id="clip-length-label">Clip length: 1m 0s</span>
-              </div>
-            </div>
-            <div id="clip-now-fields" class="clip-now-wrap" hidden>
-              <div class="preset-row">
-                <button class="chip-btn" type="button" data-dur="30">30s</button>
-                <button class="chip-btn is-selected" type="button" data-dur="60">1m</button>
-                <button class="chip-btn" type="button" data-dur="120">2m</button>
-                <button class="chip-btn" type="button" data-dur="300">5m</button>
-                <button class="chip-btn" type="button" data-dur="600">10m</button>
-              </div>
-              <div class="input-wrap">
-                <label for="live-duration-sec">Recording duration (seconds)</label>
-                <input id="live-duration-sec" type="number" min="5" max="3600" value="60" inputmode="numeric">
-              </div>
-            </div>
-          </div>
+          
 
           <div id="bulk-pane" class="field-group" hidden>
             <div class="field-header">
@@ -157,7 +119,7 @@ https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
             <button class="pill-btn" id="fmt-m4a" type="button" aria-pressed="false">Audio M4A</button>
           </div>
 
-          <div class="settings-row three" id="settings-row">
+          <div class="settings-row " id="settings-row">
             <div class="select-wrap" id="quality-wrap">
               <label for="quality-select">Resolution</label>
               <select id="quality-select">
@@ -179,7 +141,7 @@ https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
                 <option value="24">24 FPS max</option>
               </select>
             </div>
-            <div class="select-wrap" id="bitrate-wrap">
+            <div class="select-wrap" id="bitrate-wrap" hidden>
               <label for="bitrate-select">Audio bitrate</label>
               <select id="bitrate-select">
                 <option value="320">320 kbps</option>
@@ -316,6 +278,7 @@ https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
         <div class="footer-links">
           <a href="/viddownyload/">English</a>
           <a href="/viddownyload/hi/" hreflang="hi">हिन्दी</a>
+          <a href="/viddownyload/live-stream-downloader/">Live / Clip</a>
           <a href="/viddownyload/bulk-video-downloader/">Bulk ZIP</a>
           <a href="/viddownyload/youtube-to-mp3/">MP3 / M4A</a>
           <a href="https://instagram.com/yyyashas" target="_blank" rel="noopener noreferrer">@yyyashas</a>
@@ -324,7 +287,7 @@ https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
           <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a3 3 0 0 1 0 6h-1M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8Z"/><path d="M6 2v3m4-3v3m4-3v3"/></svg><span>Support on Buy Me a Coffee</span>
         </a>
       </div>
-      <p class="footer-note">yyyclips is intended for saving public media you own or have permission to download. Not affiliated with YouTube, Instagram, X, or Pinterest. © 2026 yyyclips.</p>
+      <p class="footer-note">yyyclips is intended for saving public media you own or have permission to download. Supports YouTube, Instagram, X, Pinterest, TikTok, Facebook, Reddit, Vimeo, Twitch, and 1,000+ yt-dlp sites. Not affiliated with any platform. © 2026 yyyclips.</p>
     </footer>
   </body>
 </html>
