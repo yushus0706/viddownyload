@@ -6,7 +6,7 @@ export const SITE = {
   domain: "https://yushus0706.github.io",
   basePath: "/viddownyload",
   apiBase: "https://viddownyload-be.onrender.com",
-  buyMeACoffeeUrl: "https://www.buymeacoffee.com/yyyclips",
+  buyMeACoffeeUrl: "https://buymeacoffee.com/yushus0706",
   instagramUrl: "https://instagram.com/yyyashas",
   ogImagePath: "/assets/og-image.png",
   lastmod: "2026-12-27",
