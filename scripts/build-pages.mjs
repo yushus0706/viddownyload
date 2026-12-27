@@ -9,7 +9,7 @@ const BASE = (SITE.basePath || "").replace(/\/$/, "");
 const withBase = (p) => `${BASE}${p.startsWith("/") ? p : `/${p}`}`;
 const absUrl = (p) => `${SITE.domain}${withBase(p)}`;
 const OG_IMAGE = absUrl(SITE.ogImagePath || "/assets/og-image.png");
-const ASSET_VER = "4";
+const ASSET_VER = "5";
 
 const esc = (str) =>
   String(str ?? "")
@@ -185,7 +185,7 @@ function renderPage(page) {
               </div>
               <div class="input-wrap">
                 <label for="live-duration-sec">${esc(t.durationLabel)}</label>
-                <input id="live-duration-sec" type="number" min="5" max="3600" value="60" inputmode="numeric">
+                <input id="live-duration-sec" type="number" min="5" value="60" inputmode="numeric">
               </div>
             </div>
           </div>`;

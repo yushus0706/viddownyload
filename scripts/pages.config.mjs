@@ -431,11 +431,11 @@ export const PAGES = [
     introHeading: "Only download the exact minutes you need",
     introParagraphs: [
       "Instead of downloading a 3-hour stream just to save a two-minute moment, yyyclips lets you pick exact start and end timestamps (SS, MM:SS, or HH:MM:SS) and stream-copies the segment quickly.",
-      "For streams happening right now, switch to Record live now, choose 30 seconds up to 15 minutes (60 minutes with owner access), and yyyclips captures the live feed directly into MP4, MP3, or M4A.",
+      "For streams happening right now, switch to Record live now, choose 30 seconds up to 15 minutes (no duration cap with owner access), and yyyclips captures the live feed directly into MP4, MP3, or M4A.",
     ],
     faqs: [
       { q: "How many free live/clip downloads do normal users get?", a: "Normal visitors get 6 free live/clip uses per IP every 24 hours—separate from the standard 5 single/bulk downloads." },
-      { q: "What is the maximum duration per clip?", a: "Standard users can clip or record up to 15 minutes per request. Owner key access raises the limit to 60 minutes with unlimited requests." },
+      { q: "What is the maximum duration per clip?", a: "Standard users can clip or record up to 15 minutes per request. Owner key access removes the duration limit and rate cap completely." },
       { q: "Does it work on past live streams and normal YouTube videos?", a: "Yes. Use Time range (From → To) to trim and save any segment from a past live stream, replay, VOD, or regular long video." },
     ],
   },

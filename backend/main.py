@@ -45,7 +45,7 @@ MAX_THUMBNAIL_BYTES = 8 * 1024 * 1024
 DOWNLOADS_PER_IP = int(os.getenv("DOWNLOADS_PER_IP", "5"))
 LIVE_USES_PER_IP = int(os.getenv("LIVE_USES_PER_IP", "6"))
 LIVE_MAX_SECONDS_STANDARD = int(os.getenv("LIVE_MAX_SECONDS_STANDARD", "900"))
-LIVE_MAX_SECONDS_OWNER = int(os.getenv("LIVE_MAX_SECONDS_OWNER", "3600"))
+LIVE_MAX_SECONDS_OWNER = None  # Unlimited duration for owner key holders
 MAX_STANDARD_BULK = int(os.getenv("MAX_STANDARD_BULK", "3"))
 DOWNLOAD_WINDOW_SECONDS = 24 * 60 * 60
 BULK_MAX_WORKERS = int(os.getenv("BULK_MAX_WORKERS", "3"))
@@ -378,7 +378,7 @@ class CreateJobRequest(BaseModel):
     clip_mode: Literal["range", "from_now"] = Field(default="range")
     start_time: str | None = Field(default=None)
     end_time: str | None = Field(default=None)
-    duration_seconds: int | None = Field(default=None, ge=5, le=3600)
+    duration_seconds: int | None = Field(default=None, ge=5)
     turnstile_token: str | None = Field(default=None)
 
 
@@ -1643,7 +1643,7 @@ async def create_job(payload: CreateJobRequest, request: Request) -> JSONRespons
                 raise HTTPException(status_code=422, detail=str(err)) from err
             if end_sec <= start_sec:
                 raise HTTPException(status_code=422, detail="End time must be after start time.")
-            if end_sec - start_sec > max_sec:
+            if max_sec is not None and end_sec - start_sec > max_sec:
                 mins = max_sec // 60
                 raise HTTPException(
                     status_code=422,
@@ -1651,7 +1651,7 @@ async def create_job(payload: CreateJobRequest, request: Request) -> JSONRespons
                 )
         else:
             dur_sec = int(payload.duration_seconds or 60)
-            if dur_sec > max_sec:
+            if max_sec is not None and dur_sec > max_sec:
                 mins = max_sec // 60
                 raise HTTPException(
                     status_code=422,

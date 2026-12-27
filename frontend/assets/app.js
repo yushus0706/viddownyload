@@ -35,7 +35,7 @@
     dailyLimit: 5,
     liveDailyLimit: 6,
     liveMaxStdSec: 900,
-    liveMaxOwnerSec: 3600,
+    liveMaxOwnerSec: null,
     turnstileEnabled: false,
     turnstileSiteKey: null,
     turnstileWidgetId: null,
@@ -271,7 +271,7 @@
       state.dailyLimit = cfg.daily_limit || 5;
       state.liveDailyLimit = cfg.live_daily_limit || 6;
       state.liveMaxStdSec = cfg.live_max_seconds_standard || 900;
-      state.liveMaxOwnerSec = cfg.live_max_seconds_owner || 3600;
+      state.liveMaxOwnerSec = cfg.live_max_seconds_owner ?? null;
       state.maxBulk = cfg.max_standard_bulk || 3;
       state.turnstileEnabled = Boolean(cfg.turnstile_enabled && cfg.turnstile_site_key);
       state.turnstileSiteKey = cfg.turnstile_site_key || null;
@@ -333,7 +333,7 @@
     if (state.ownerActive) {
       el.quotaLine.textContent =
         state.mode === "live"
-          ? `Owner mode active · Unlimited live/clip downloads (up to ${Math.round(state.liveMaxOwnerSec / 60)} min)`
+          ? "Owner mode active · Unlimited live/clip uses & duration"
           : "Owner mode active · Unlimited downloads · Turnstile bypassed";
       el.quotaLine.classList.add("is-owner");
     } else if (state.mode === "live") {
@@ -387,7 +387,12 @@
     }
     if (el.ownerStatsBtn) el.ownerStatsBtn.hidden = !state.ownerActive;
     if (el.ownerKeyInput && !el.ownerKeyInput.value && state.ownerKey) el.ownerKeyInput.value = state.ownerKey;
+    if (el.liveDurationSec) {
+      if (state.ownerActive) el.liveDurationSec.removeAttribute("max");
+      else el.liveDurationSec.setAttribute("max", String(state.liveMaxStdSec));
+    }
     updateQuotaLine();
+    updateClipLengthLabel();
     updateBulkCount();
     maybeMountTurnstile();
   }
@@ -496,7 +501,7 @@
     const secs = diff % 60;
     const cap = state.ownerActive ? state.liveMaxOwnerSec : state.liveMaxStdSec;
     const label = mins ? `${mins}m ${secs}s` : `${secs}s`;
-    el.clipLengthLabel.textContent = diff > cap ? `${label} (exceeds ${Math.round(cap / 60)}m cap)` : `Clip length: ${label}`;
+    el.clipLengthLabel.textContent = cap !== null && diff > cap ? `${label} (exceeds ${Math.round(cap / 60)}m cap)` : `Clip length: ${label}`;
   }
 
   function setClipMode(cm) {
@@ -974,7 +979,7 @@
         body.start_time = (el.clipStart?.value || "").trim();
         body.end_time = (el.clipEnd?.value || "").trim();
       } else {
-        body.duration_seconds = Math.max(5, Math.min(3600, Number(el.liveDurationSec?.value || 60)));
+        body.duration_seconds = Math.max(5, Math.round(Number(el.liveDurationSec?.value || 60)));
       }
     }
 
