@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PAGES, SITE, UI_STRINGS } from "./pages.config.mjs";
@@ -9,7 +9,9 @@ const BASE = (SITE.basePath || "").replace(/\/$/, "");
 const withBase = (p) => `${BASE}${p.startsWith("/") ? p : `/${p}`}`;
 const absUrl = (p) => `${SITE.domain}${withBase(p)}`;
 const OG_IMAGE = absUrl(SITE.ogImagePath || "/assets/og-image.png");
-const ASSET_VER = "5";
+const ASSET_VER = "6";
+const FONT_CSS_URL = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap";
+const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0B1118"/><rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#253547" stroke-width="2"/><path d="M24 19.5v25l21-12.5-21-12.5Z" fill="#38BDF8"/><path d="M19 46h26" stroke="#F2F6FA" stroke-width="3.2" stroke-linecap="round"/></svg>`;
 
 const esc = (str) =>
   String(str ?? "")
@@ -67,7 +69,7 @@ function buildJsonLd(page) {
   return `<script type="application/ld+json">${JSON.stringify([webApp, faqSchema])}</script>`;
 }
 
-function renderPage(page) {
+function renderPage(page, inlineCss) {
   const t = UI_STRINGS[page.lang] || UI_STRINGS.en;
   const canonical = absUrl(page.path);
   const isHomeFamily = page.path === "/" || page.path === "/hi/";
@@ -217,17 +219,18 @@ function renderPage(page) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="${SITE.apiBase}" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="${withBase("/assets/app.css")}?v=${ASSET_VER}">
+    <link rel="preload" as="style" href="${FONT_CSS_URL}" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="${FONT_CSS_URL}"></noscript>
+    <style>${inlineCss}</style>
     ${buildJsonLd(page)}
-    <script src="${withBase("/assets/app.js")}?v=${ASSET_VER}" defer></script>
+    <script src="${withBase("/assets/app.min.js")}?v=${ASSET_VER}" defer></script>
   </head>
   <body data-api-base="${SITE.apiBase}" data-base-path="${BASE}" data-default-mode="${esc(page.defaultMode)}" data-default-format="${esc(page.defaultFormat)}">
     <a class="sr-only" href="#main-tool">${esc(t.skip)}</a>
     <header class="site-header">
       <div class="header-inner">
         <a class="brand" href="${withBase(page.lang === "hi" ? "/hi/" : "/")}" aria-label="yyyclips home">
-          <img class="brand-mark" src="${withBase("/assets/favicon.svg")}" alt="" width="30" height="30">
+          ${BRAND_SVG}
           <span>${SITE.name}</span>
         </a>
         <nav class="header-nav" aria-label="Primary">
@@ -522,9 +525,7 @@ function buildManifest() {
 function buildServiceWorker() {
   const staticAssets = [
     withBase("/"),
-    `${withBase("/assets/app.css")}?v=${ASSET_VER}`,
-    `${withBase("/assets/app.js")}?v=${ASSET_VER}`,
-    withBase("/assets/favicon.svg"),
+    `${withBase("/assets/app.min.js")}?v=${ASSET_VER}`,
     withBase("/assets/icon-192.png"),
     withBase("/manifest.json"),
   ];
@@ -606,10 +607,11 @@ function buildLegacyBulkRedirect() {
 }
 
 async function main() {
+  const inlineCss = (await readFile(path.join(OUT_DIR, "assets/app.min.css"), "utf8")).trim();
   for (const page of PAGES) {
     const dest = path.join(OUT_DIR, page.outFile);
     await mkdir(path.dirname(dest), { recursive: true });
-    await writeFile(dest, renderPage(page), "utf8");
+    await writeFile(dest, renderPage(page, inlineCss), "utf8");
   }
   await writeFile(path.join(OUT_DIR, "sitemap.xml"), buildSitemap(), "utf8");
   await writeFile(path.join(OUT_DIR, "robots.txt"), buildRobots(), "utf8");
