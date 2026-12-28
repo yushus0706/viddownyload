@@ -9,7 +9,7 @@ const BASE = (SITE.basePath || "").replace(/\/$/, "");
 const withBase = (p) => `${BASE}${p.startsWith("/") ? p : `/${p}`}`;
 const absUrl = (p) => `${SITE.domain}${withBase(p)}`;
 const OG_IMAGE = absUrl(SITE.ogImagePath || "/assets/og-image.png");
-const ASSET_VER = "6";
+const ASSET_VER = "7";
 const FONT_CSS_URL = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap";
 const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0B1118"/><rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#253547" stroke-width="2"/><path d="M24 19.5v25l21-12.5-21-12.5Z" fill="#38BDF8"/><path d="M19 46h26" stroke="#F2F6FA" stroke-width="3.2" stroke-linecap="round"/></svg>`;
 
@@ -34,6 +34,7 @@ const ICONS = {
   image: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/></svg>`,
   copy: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
   coffee: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 8h1a3 3 0 0 1 0 6h-1M3 8h14v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8Z"/><path d="M6 2v3m4-3v3m4-3v3"/></svg>`,
+  shield: `<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>`,
 };
 
 function buildJsonLd(page) {
@@ -393,6 +394,7 @@ function renderPage(page, inlineCss) {
           </div>
 
           <p class="quota-line" id="quota-line">Standard limit: 5 downloads per IP / 24h · Bulk up to 3 links</p>
+          <p class="trust-line">${ICONS.shield}<span>${esc(t.trustLine)}</span></p>
         </section>
       </section>
 

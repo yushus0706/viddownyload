@@ -1102,6 +1102,24 @@ a:hover { color: var(--accent-hover); }
   font-weight: 600;
 }
 
+.trust-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+.trust-line .icon {
+  color: var(--ok);
+  flex-shrink: 0;
+}
+
 /* ---------------- Recent History ---------------- */
 .history-section {
   max-width: 720px;
