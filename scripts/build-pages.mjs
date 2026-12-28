@@ -198,7 +198,7 @@ function renderPage(page) {
     <meta name="theme-color" content="#080b0f">
     <title>${esc(page.title)}</title>
     <meta name="description" content="${esc(page.description)}">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="index, follow">${SITE.googleSiteVerification && page.path === "/" ? `\n    <meta name="google-site-verification" content="${esc(SITE.googleSiteVerification)}">` : ""}
     <link rel="canonical" href="${canonical}">${hreflangTags}
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="${SITE.name}">

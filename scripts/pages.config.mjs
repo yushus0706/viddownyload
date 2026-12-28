@@ -9,6 +9,7 @@ export const SITE = {
   buyMeACoffeeUrl: "https://buymeacoffee.com/yushus0706",
   instagramUrl: "https://instagram.com/yyyashas",
   ogImagePath: "/assets/og-image.png",
+  googleSiteVerification: "MNk1N6S-Te1FQLr07Z3lgWEzP0SifCiaSp9OiOZWn4w",
   lastmod: "2026-12-27",
 };
 
