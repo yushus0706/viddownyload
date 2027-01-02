@@ -326,6 +326,7 @@ class DownloadRequest(PreviewRequest):
     fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
     audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
     audio_format: Literal["mp3", "m4a"] = Field(default="mp3")
+    legacy_ios: bool = Field(default=False)
     turnstile_token: str | None = Field(default=None)
 
 
@@ -375,6 +376,7 @@ class CreateJobRequest(BaseModel):
     fps: str = Field(default="source", pattern=r"^(source|60|30|24)$")
     audio_bitrate: str = Field(default="192", pattern=r"^(320|256|192|128|96)$")
     audio_format: Literal["mp3", "m4a"] = Field(default="mp3")
+    legacy_ios: bool = Field(default=False)
     clip_mode: Literal["range", "from_now"] = Field(default="range")
     start_time: str | None = Field(default=None)
     end_time: str | None = Field(default=None)
@@ -550,11 +552,28 @@ async def verify_turnstile_if_enabled(
         )
 
 
-def build_format_selector(quality: str, fps: str, audio_format: str = "mp3") -> str:
+def build_format_selector(
+    quality: str,
+    fps: str,
+    audio_format: str = "mp3",
+    legacy_ios: bool = False,
+) -> str:
     if quality == "audio":
         if audio_format == "m4a":
             return "bestaudio[ext=m4a]/bestaudio[acodec^=mp4a]/bestaudio/best"
         return "bestaudio/best"
+
+    if legacy_ios:
+        # iPhone 6 / iOS 12 Safari cannot hardware-decode VP9 or AV1; prefer H.264 + AAC <=720p.
+        return (
+            "bestvideo[vcodec^=avc1][height<=720][fps<=30]+bestaudio[acodec^=mp4a]/"
+            "bestvideo[vcodec^=avc1][height<=720]+bestaudio[acodec^=mp4a]/"
+            "best[vcodec^=avc1][ext=mp4][height<=720]/"
+            "bestvideo[vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/"
+            "best[vcodec^=avc1][ext=mp4]/"
+            "best[ext=mp4][height<=720]/"
+            "best[ext=mp4]/best"
+        )
 
     height_filter = f"[height<={QUALITY_HEIGHTS[quality]}]" if quality in QUALITY_HEIGHTS else ""
     fps_filter = f"[fps<={fps}]" if fps != "source" else ""
@@ -737,7 +756,7 @@ def process_download(
     options = _base_ytdlp_options(cookie_file)
     options.update(
         {
-            "format": build_format_selector(request.quality, request.fps, audio_fmt),
+            "format": build_format_selector(request.quality, request.fps, audio_fmt, legacy_ios=request.legacy_ios),
             "outtmpl": source_template,
             "merge_output_format": "mp4" if not is_audio else None,
             "max_filesize": MAX_DOWNLOAD_BYTES,
@@ -802,12 +821,13 @@ def process_download(
     # Video output: avoid slow re-encoding whenever the stream is already MP4-compatible.
     output = workdir / "yyy-download.mp4"
     v_codec, a_codec = _probe_streams(source)
-    mp4_video_ok = v_codec in {"h264", "hevc", "av1", "vp9", None}
-    mp4_audio_ok = a_codec in {"aac", "mp3", "alac", None}
+    legacy_ios = bool(request.legacy_ios)
+    mp4_video_ok = (v_codec in {"h264", None}) if legacy_ios else (v_codec in {"h264", "hevc", "av1", "vp9", None})
+    mp4_audio_ok = (a_codec in {"aac", None}) if legacy_ios else (a_codec in {"aac", "mp3", "alac", None})
     source_is_mp4 = source.suffix.lower() == ".mp4"
     file_size = source.stat().st_size
 
-    if source_is_mp4 and mp4_video_ok and mp4_audio_ok:
+    if not legacy_ios and source_is_mp4 and mp4_video_ok and mp4_audio_ok:
         # Already valid MP4 — zero re-encoding, near-instant!
         source.replace(output)
         return output, "video/mp4", safe_download_filename(title, "mp4")
@@ -815,14 +835,21 @@ def process_download(
     command = [
         "ffmpeg", "-y", "-nostdin", "-hide_banner", "-loglevel", "error",
         "-i", str(source), "-map", "0:v:0", "-map", "0:a:0?", "-threads", "0",
-        "-c:v", "copy",
     ]
+    if mp4_video_ok:
+        command.extend(["-c:v", "copy"])
+    else:
+        # Fallback for older iOS devices (iPhone 6 / iOS 12) when source only offered VP9/AV1.
+        command.extend([
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+            "-pix_fmt", "yuv420p", "-vf", "scale=-2:'min(720,ih)'",
+        ])
     if mp4_audio_ok:
         command.extend(["-c:a", "copy"])
     else:
         command.extend(["-c:a", "aac", "-b:a", f"{request.audio_bitrate}k"])
 
-    if file_size <= FASTSTART_MAX_BYTES:
+    if legacy_ios or file_size <= FASTSTART_MAX_BYTES:
         command.extend(["-movflags", "+faststart"])
 
     command.extend(["-f", "mp4", str(output)])
@@ -1709,6 +1736,7 @@ async def create_job(payload: CreateJobRequest, request: Request) -> JSONRespons
             fps=payload.fps,
             audio_bitrate=payload.audio_bitrate,
             audio_format=payload.audio_format,
+            legacy_ios=payload.legacy_ios,
         )
         attempt = None if owner_bypass else reserve_download_slot(client_ip)
         with _jobs_lock:
@@ -1724,6 +1752,7 @@ async def create_job(payload: CreateJobRequest, request: Request) -> JSONRespons
                 "error": None,
                 "warning": None,
                 "owner_bypass": owner_bypass,
+                "legacy_ios": payload.legacy_ios,
                 "created_at": now,
                 "updated_at": now,
                 "items": [],
@@ -1819,7 +1848,11 @@ async def get_job_status(job_id: str, response: Response) -> dict[str, Any]:
 
 
 @app.get("/api/jobs/{job_id}/file")
-async def download_job_file(job_id: str, background_tasks: BackgroundTasks) -> FileResponse:
+async def download_job_file(
+    job_id: str,
+    background_tasks: BackgroundTasks,
+    inline: bool = Query(default=False),
+) -> FileResponse:
     with _jobs_lock:
         job = _jobs.get(job_id)
         if not job:
@@ -1830,6 +1863,7 @@ async def download_job_file(job_id: str, background_tasks: BackgroundTasks) -> F
         media_type = job.get("media_type") or "application/octet-stream"
         filename = job.get("filename") or file_path.name
         workdir = Path(job["workdir"]) if job.get("workdir") else file_path.parent
+        cleanup_delay = 300 if job.get("legacy_ios") else 90
         already_scheduled = bool(job.get("cleanup_scheduled"))
         if not already_scheduled:
             job["cleanup_scheduled"] = True
@@ -1838,12 +1872,13 @@ async def download_job_file(job_id: str, background_tasks: BackgroundTasks) -> F
         raise HTTPException(status_code=404, detail="Download file is no longer available.")
 
     if not already_scheduled:
-        background_tasks.add_task(_schedule_delayed_cleanup, job_id, workdir, 90)
+        background_tasks.add_task(_schedule_delayed_cleanup, job_id, workdir, cleanup_delay)
 
     return FileResponse(
         path=file_path,
         media_type=media_type,
         filename=filename,
+        content_disposition_type="inline" if inline else "attachment",
         headers={
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff",

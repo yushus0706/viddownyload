@@ -9,7 +9,7 @@ const BASE = (SITE.basePath || "").replace(/\/$/, "");
 const withBase = (p) => `${BASE}${p.startsWith("/") ? p : `/${p}`}`;
 const absUrl = (p) => `${SITE.domain}${withBase(p)}`;
 const OG_IMAGE = absUrl(SITE.ogImagePath || "/assets/og-image.png");
-const ASSET_VER = "7";
+const ASSET_VER = "8";
 const FONT_CSS_URL = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap";
 const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0B1118"/><rect x="3" y="3" width="58" height="58" rx="13" fill="none" stroke="#253547" stroke-width="2"/><path d="M24 19.5v25l21-12.5-21-12.5Z" fill="#38BDF8"/><path d="M19 46h26" stroke="#F2F6FA" stroke-width="3.2" stroke-linecap="round"/></svg>`;
 
@@ -443,6 +443,7 @@ function renderPage(page, inlineCss) {
           <a href="${withBase("/live-stream-downloader/")}">Live / Clip</a>
           <a href="${withBase("/bulk-video-downloader/")}">Bulk ZIP</a>
           <a href="${withBase("/youtube-to-mp3/")}">MP3 / M4A</a>
+          <a href="${withBase("/lite/")}">Old phones (Lite)</a>
           <a href="${SITE.instagramUrl}" target="_blank" rel="noopener noreferrer">@yyyashas</a>
         </div>
         <a class="support-pill" href="${SITE.buyMeACoffeeUrl}" target="_blank" rel="noopener noreferrer">
@@ -456,15 +457,762 @@ function renderPage(page, inlineCss) {
 `;
 }
 
+function buildLitePage() {
+  const canonical = absUrl("/lite/");
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [
+      {
+        "@type": "Question",
+        name: "Why doesn't the normal downloader work on iPhone 6 / iOS 12?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "iOS 12.5.8 Safari does not support newer JavaScript syntax, has no built-in Safari Downloads manager (added in iOS 13), and cannot hardware-decode VP9/AV1 video. This Lite page uses ES5 JavaScript, classic CSS, and requests H.264/AAC MP4 at up to 720p.",
+        },
+      },
+      {
+        "@type": "Question",
+        name: "How do I save the video on iPhone 6 (iOS 12.5.8)?",
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: "After fetching, tap Open Video and use Share > Save to Files, or open this page inside Documents by Readdle (free browser with a download manager) and tap Download File.",
+        },
+      },
+    ],
+  };
+  const webAppSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: `${SITE.name} Lite — Old Phone Video Downloader`,
+    url: canonical,
+    applicationCategory: "MultimediaApplication",
+    operatingSystem: "iOS 9+, Android 5+, Any",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    description: "Lightweight video downloader for older phones including iPhone 6 / iOS 12.5.8 Safari. One unified link bar for YouTube, Instagram, X, Pinterest, TikTok, and more.",
+  };
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0e14">
+  <title>${SITE.name} Lite — Video Downloader for iPhone 6, iOS 12 &amp; Old Phones</title>
+  <meta name="description" content="Lightweight unified video downloader built for iPhone 6 (iOS 12.5.8 Safari) and older Android browsers. One link bar for YouTube, Instagram, X, Pinterest, TikTok, and more.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="${canonical}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="${SITE.name} Lite — Old Phone Video Downloader">
+  <meta property="og:description" content="One link bar, ES5-safe, H.264/AAC MP4 output for iPhone 6 / iOS 12.5.8 Safari and older phones.">
+  <meta property="og:url" content="${canonical}">
+  <meta property="og:image" content="${OG_IMAGE}">
+  <link rel="icon" type="image/svg+xml" href="${withBase("/assets/favicon.svg")}">
+  <link rel="apple-touch-icon" href="${withBase("/assets/icon-192.png")}">
+  <script type="application/ld+json">${JSON.stringify([webAppSchema, faqSchema])}</script>
+  <style>
+    * { -webkit-box-sizing: border-box; box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0a0e14;
+      color: #edf3f8;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+    a { color: #38bdf8; }
+    .topbar {
+      border-bottom: 1px solid #222e3d;
+      background-color: #0d131b;
+      padding: 12px 16px;
+    }
+    .topbar-inner {
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .brand {
+      color: #edf3f8;
+      font-weight: 700;
+      font-size: 18px;
+      text-decoration: none;
+      vertical-align: middle;
+    }
+    .badge {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 2px 7px;
+      border: 1px solid #2b455d;
+      border-radius: 4px;
+      background-color: #122233;
+      color: #7dd3fc;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .full-link {
+      float: right;
+      font-size: 13px;
+      color: #9cb0c4;
+      text-decoration: none;
+      padding-top: 3px;
+    }
+    .clear { clear: both; }
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 22px 16px 40px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+    .lead {
+      margin: 0 0 18px;
+      color: #9cb0c4;
+      font-size: 15px;
+    }
+    .card {
+      background-color: #121821;
+      border: 1px solid #263344;
+      border-radius: 12px;
+      padding: 16px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #b7c6d6;
+      margin-bottom: 6px;
+    }
+    .url-input, .owner-input {
+      display: block;
+      width: 100%;
+      height: 48px;
+      padding: 0 12px;
+      border: 1px solid #35475e;
+      border-radius: 8px;
+      background-color: #080c11;
+      color: #edf3f8;
+      font-size: 16px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .url-input:focus, .owner-input:focus {
+      outline: none;
+      border-color: #38bdf8;
+    }
+    .fmt-row {
+      margin: 12px 0;
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+    .fmt-cell {
+      width: 50%;
+      padding: 0;
+    }
+    .fmt-cell-left { padding-right: 4px; }
+    .fmt-cell-right { padding-left: 4px; }
+    .fmt-btn {
+      display: block;
+      width: 100%;
+      height: 44px;
+      border: 1px solid #2c3b4f;
+      border-radius: 8px;
+      background-color: #17202b;
+      color: #b7c6d6;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .fmt-btn.active {
+      border-color: #38bdf8;
+      background-color: #102a3c;
+      color: #ffffff;
+    }
+    .primary-btn {
+      display: block;
+      width: 100%;
+      height: 50px;
+      margin-top: 4px;
+      border: 0;
+      border-radius: 10px;
+      background-color: #38bdf8;
+      color: #06131d;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 50px;
+      text-decoration: none;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .primary-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .secondary-btn {
+      display: block;
+      width: 100%;
+      height: 46px;
+      margin-top: 10px;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      background-color: #10212e;
+      color: #e6f4fd;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      line-height: 44px;
+      text-decoration: none;
+    }
+    .reset-btn {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 8px 14px;
+      border: 1px solid #2e3e52;
+      border-radius: 6px;
+      background-color: #17202b;
+      color: #b7c6d6;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .status-box {
+      margin-top: 14px;
+      padding: 12px;
+      border: 1px solid #2a394c;
+      border-radius: 8px;
+      background-color: #0b1017;
+      font-size: 14px;
+    }
+    .status-err {
+      border-color: #7c2d2d;
+      background-color: #241114;
+      color: #ffb4ab;
+    }
+    .status-ok {
+      border-color: #1f5c47;
+      background-color: #0d211b;
+      color: #d7f7ea;
+    }
+    .bar-bg {
+      height: 8px;
+      margin-top: 8px;
+      background-color: #1d2938;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 8px;
+      width: 0%;
+      background-color: #38bdf8;
+      border-radius: 4px;
+    }
+    .result-box {
+      margin-top: 14px;
+      padding: 14px;
+      border: 1px solid #215946;
+      border-radius: 10px;
+      background-color: #0e1e1a;
+    }
+    .result-title {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #d7f7ea;
+      word-break: break-word;
+    }
+    .ios-tip {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border: 1px solid #2a394c;
+      border-radius: 8px;
+      background-color: #101822;
+      color: #b7c6d6;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .ios-tip strong { color: #edf3f8; }
+    .owner-toggle {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: #8ba0b5;
+      font-size: 13px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .owner-box {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid #263344;
+      border-radius: 8px;
+      background-color: #0d131b;
+    }
+    .owner-actions {
+      margin-top: 8px;
+    }
+    .small-btn {
+      padding: 8px 14px;
+      margin-right: 6px;
+      border: 1px solid #35475e;
+      border-radius: 6px;
+      background-color: #17202b;
+      color: #edf3f8;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .owner-state {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #9cb0c4;
+    }
+    .owner-state.on { color: #34d399; font-weight: 700; }
+    .trust {
+      margin: 14px 0 0;
+      padding-top: 12px;
+      border-top: 1px solid #222e3d;
+      color: #9cb0c4;
+      font-size: 12px;
+      text-align: center;
+    }
+    .help {
+      margin-top: 24px;
+      padding: 14px 16px;
+      border: 1px solid #222e3d;
+      border-radius: 10px;
+      background-color: #10161e;
+    }
+    .help h2 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: #ffffff;
+    }
+    .help ol {
+      margin: 0;
+      padding-left: 20px;
+      color: #b7c6d6;
+      font-size: 14px;
+    }
+    .help li { margin-bottom: 6px; }
+    .footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid #222e3d;
+      color: #8499ae;
+      font-size: 12px;
+      text-align: center;
+    }
+    .footer a { color: #9cb0c4; }
+    .hide { display: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="${withBase("/lite/")}">${SITE.name}</a><span class="badge">LITE</span>
+      <a class="full-link" href="${withBase("/")}">Full site</a>
+      <div class="clear"></div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <h1>Simple video downloader</h1>
+    <p class="lead">One link bar for YouTube, Instagram, X, Pinterest, TikTok, Facebook, Reddit, and more. Built for iPhone 6 (iOS 12.5.8 Safari) and older phones.</p>
+
+    <div class="card">
+      <form id="lite-form" action="#" novalidate>
+        <label for="lite-url">Paste any public video link</label>
+        <input id="lite-url" class="url-input" type="url" placeholder="https://..." autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false">
+
+        <table class="fmt-row" role="presentation">
+          <tr>
+            <td class="fmt-cell fmt-cell-left">
+              <button type="button" id="fmt-mp4" class="fmt-btn active">Video MP4 (H.264)</button>
+            </td>
+            <td class="fmt-cell fmt-cell-right">
+              <button type="button" id="fmt-mp3" class="fmt-btn">Audio MP3</button>
+            </td>
+          </tr>
+        </table>
+
+        <button type="submit" id="get-btn" class="primary-btn">Get Video</button>
+      </form>
+
+      <div id="status-box" class="status-box hide">
+        <div id="status-text">Working...</div>
+        <div class="bar-bg" id="bar-bg"><div id="bar-fill" class="bar-fill"></div></div>
+      </div>
+
+      <div id="result-box" class="result-box hide">
+        <p id="result-title" class="result-title">Your file is ready</p>
+        <a id="download-link" class="primary-btn" href="#">Download File</a>
+        <a id="open-link" class="secondary-btn" href="#">Open Video (iOS 12 Save)</a>
+        <div class="ios-tip" id="ios-tip">
+          <strong>On iPhone 6 / iOS 12.5.8 Safari:</strong> Safari 12 has no built-in Downloads folder.
+          Tap <strong>Open Video</strong>, then tap the <strong>Share</strong> icon and choose <strong>Save to Files</strong>.
+          To save straight to your phone/Camera Roll, open this page in the free <strong>Documents by Readdle</strong> browser and tap <strong>Download File</strong>.
+        </div>
+        <button type="button" id="reset-btn" class="reset-btn">Download another link</button>
+      </div>
+
+      <div>
+        <button type="button" id="owner-toggle" class="owner-toggle">Owner key</button>
+        <div id="owner-box" class="owner-box hide">
+          <label for="owner-key-input">Owner key (unlimited downloads)</label>
+          <input id="owner-key-input" class="owner-input" type="password" placeholder="Enter owner key" autocomplete="off" autocorrect="off" autocapitalize="none">
+          <div class="owner-actions">
+            <button type="button" id="owner-save" class="small-btn">Activate</button>
+            <button type="button" id="owner-clear" class="small-btn">Remove</button>
+          </div>
+          <span id="owner-state" class="owner-state">Standard limit: 5 downloads per IP / 24h</span>
+        </div>
+      </div>
+
+      <p class="trust">Private &amp; safe · No login, no tracking, no popups. MP4s use H.264 + AAC (up to 720p) for smooth playback on older phones.</p>
+    </div>
+
+    <div class="help">
+      <h2>How to save on iPhone 6 (iOS 12.5.8)</h2>
+      <ol>
+        <li>Tap the link box above and choose <strong>Paste</strong>.</li>
+        <li>Tap <strong>Get Video</strong> and wait for it to reach 100%.</li>
+        <li>Tap <strong>Open Video</strong> (then <strong>Share &rarr; Save to Files</strong>), or use <strong>Documents by Readdle</strong> and tap <strong>Download File</strong>.</li>
+      </ol>
+    </div>
+
+    <div class="footer">
+      <p><a href="${withBase("/")}">Full modern site</a> · <a href="${SITE.buyMeACoffeeUrl}" target="_blank" rel="noopener">Support on Buy Me a Coffee</a></p>
+      <p>Only download public videos you own or have permission to save. &copy; ${new Date().getUTCFullYear()} ${SITE.name}</p>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    var API_BASE = ${JSON.stringify(SITE.apiBase)}.replace(/\\/$/, "");
+    var OWNER_KEY_NAME = "yyyclips_owner_key";
+    var selectedFormat = "mp4";
+    var pollTimer = null;
+    var activeXhr = null;
+    var isBusy = false;
+
+    var form = document.getElementById("lite-form");
+    var urlInput = document.getElementById("lite-url");
+    var btnMp4 = document.getElementById("fmt-mp4");
+    var btnMp3 = document.getElementById("fmt-mp3");
+    var getBtn = document.getElementById("get-btn");
+    var statusBox = document.getElementById("status-box");
+    var statusText = document.getElementById("status-text");
+    var barBg = document.getElementById("bar-bg");
+    var barFill = document.getElementById("bar-fill");
+    var resultBox = document.getElementById("result-box");
+    var resultTitle = document.getElementById("result-title");
+    var downloadLink = document.getElementById("download-link");
+    var openLink = document.getElementById("open-link");
+    var iosTip = document.getElementById("ios-tip");
+    var resetBtn = document.getElementById("reset-btn");
+    var ownerToggle = document.getElementById("owner-toggle");
+    var ownerBox = document.getElementById("owner-box");
+    var ownerInput = document.getElementById("owner-key-input");
+    var ownerSave = document.getElementById("owner-save");
+    var ownerClear = document.getElementById("owner-clear");
+    var ownerState = document.getElementById("owner-state");
+
+    function readStoredKey() {
+      try { return window.localStorage.getItem(OWNER_KEY_NAME) || ""; } catch (e) { return ""; }
+    }
+    function writeStoredKey(val) {
+      try {
+        if (val) window.localStorage.setItem(OWNER_KEY_NAME, val);
+        else window.localStorage.removeItem(OWNER_KEY_NAME);
+      } catch (e) {}
+    }
+
+    var ownerKey = readStoredKey();
+    if (ownerKey) {
+      ownerInput.value = ownerKey;
+      ownerState.className = "owner-state on";
+      ownerState.innerHTML = "Owner key saved (bypasses daily limit)";
+    }
+
+    function addClass(el, cls) {
+      if (el.className.indexOf(cls) === -1) el.className = (el.className ? el.className + " " : "") + cls;
+    }
+    function removeClass(el, cls) {
+      el.className = el.className.replace(new RegExp("(^|\\\\s)" + cls + "(\\\\s|$)", "g"), " ").replace(/^\\s+|\\s+$/g, "");
+    }
+    function show(el) { removeClass(el, "hide"); }
+    function hide(el) { addClass(el, "hide"); }
+
+    function setFormat(fmt) {
+      selectedFormat = fmt === "mp3" ? "mp3" : "mp4";
+      if (selectedFormat === "mp4") {
+        addClass(btnMp4, "active");
+        removeClass(btnMp3, "active");
+        getBtn.innerHTML = "Get Video";
+      } else {
+        addClass(btnMp3, "active");
+        removeClass(btnMp4, "active");
+        getBtn.innerHTML = "Get MP3 Audio";
+      }
+    }
+
+    function setStatus(msg, pct, isErr, isOk) {
+      statusBox.className = "status-box" + (isErr ? " status-err" : isOk ? " status-ok" : "");
+      statusText.innerHTML = escapeText(msg);
+      if (typeof pct === "number" && !isErr) {
+        show(barBg);
+        barFill.style.width = Math.max(0, Math.min(100, pct)) + "%";
+      } else {
+        hide(barBg);
+      }
+      show(statusBox);
+    }
+
+    function escapeText(s) {
+      return String(s || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function isValidUrl(val) {
+      return /^https?:\\/\\/[^\\s]+\\.[^\\s]+/i.test(val);
+    }
+
+    function formatSize(bytes) {
+      if (!bytes || bytes <= 0) return "";
+      if (bytes >= 1048576) return (bytes / 1048576).toFixed(1) + " MB";
+      return Math.round(bytes / 1024) + " KB";
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      getBtn.disabled = busy;
+      urlInput.disabled = busy;
+      if (!busy) getBtn.innerHTML = selectedFormat === "mp3" ? "Get MP3 Audio" : "Get Video";
+      else getBtn.innerHTML = "Working...";
+    }
+
+    function stopPolling() {
+      if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
+      if (activeXhr) { try { activeXhr.abort(); } catch (e) {} activeXhr = null; }
+    }
+
+    function parseJsonSafe(txt) {
+      try { return JSON.parse(txt); } catch (e) { return null; }
+    }
+
+    function pollJob(jobId, startedAt) {
+      if (new Date().getTime() - startedAt > 15 * 60 * 1000) {
+        setBusy(false);
+        setStatus("Timed out waiting for the server. Try a shorter video.", null, true, false);
+        return;
+      }
+      var xhr = new XMLHttpRequest();
+      activeXhr = xhr;
+      xhr.open("GET", API_BASE + "/api/jobs/" + encodeURIComponent(jobId) + "?_t=" + new Date().getTime(), true);
+      xhr.timeout = 25000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        activeXhr = null;
+        if (xhr.status < 200 || xhr.status >= 300) {
+          var errData = parseJsonSafe(xhr.responseText);
+          setBusy(false);
+          setStatus((errData && errData.detail) ? errData.detail : "Lost connection to server. Please try again.", null, true, false);
+          return;
+        }
+        var data = parseJsonSafe(xhr.responseText);
+        if (!data) {
+          pollTimer = setTimeout(function () { pollJob(jobId, startedAt); }, 1500);
+          return;
+        }
+        var pct = typeof data.progress === "number" ? Math.round(data.progress) : 5;
+        if (data.status === "error") {
+          setBusy(false);
+          setStatus(data.error || "Could not download this video.", null, true, false);
+          return;
+        }
+        if (data.status === "ready" && data.download_url) {
+          setBusy(false);
+          hide(statusBox);
+          var fileUrl = API_BASE + data.download_url;
+          var sizeTxt = formatSize(data.size_bytes);
+          resultTitle.innerHTML = escapeText((data.filename || "Your file") + (sizeTxt ? " (" + sizeTxt + ")" : ""));
+          downloadLink.href = fileUrl;
+          downloadLink.innerHTML = selectedFormat === "mp3" ? "Download MP3 File" : "Download MP4 File";
+          openLink.href = fileUrl + "?inline=1";
+          openLink.innerHTML = selectedFormat === "mp3" ? "Open Audio (iOS 12 Save)" : "Open Video (iOS 12 Save)";
+          if (selectedFormat === "mp3") hide(iosTip);
+          else show(iosTip);
+          show(resultBox);
+          return;
+        }
+        var label = "Preparing video... " + pct + "%";
+        if (data.status === "extracting") label = "Reading link... " + pct + "%";
+        else if (data.status === "downloading") label = "Downloading on server... " + pct + "%";
+        else if (data.status === "muxing") label = "Formatting for phone... " + pct + "%";
+        setStatus(label, pct, false, false);
+        pollTimer = setTimeout(function () { pollJob(jobId, startedAt); }, 1200);
+      };
+      xhr.ontimeout = function () {
+        activeXhr = null;
+        pollTimer = setTimeout(function () { pollJob(jobId, startedAt); }, 1500);
+      };
+      xhr.onerror = function () {
+        activeXhr = null;
+        setBusy(false);
+        setStatus("Network error while checking status. Check your connection and retry.", null, true, false);
+      };
+      xhr.send(null);
+    }
+
+    function startDownload(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (isBusy) return false;
+      var raw = (urlInput.value || "").replace(/^\\s+|\\s+$/g, "");
+      if (!isValidUrl(raw)) {
+        setStatus("Paste a valid public video link starting with https://", null, true, false);
+        urlInput.focus();
+        return false;
+      }
+
+      stopPolling();
+      hide(resultBox);
+      setBusy(true);
+      setStatus("Connecting to server (may take ~30s if sleeping)...", 4, false, false);
+
+      var payload = {
+        mode: "single",
+        urls: [raw],
+        quality: selectedFormat === "mp3" ? "audio" : "720",
+        fps: "30",
+        audio_bitrate: "192",
+        audio_format: "mp3",
+        legacy_ios: true
+      };
+
+      var xhr = new XMLHttpRequest();
+      activeXhr = xhr;
+      xhr.open("POST", API_BASE + "/api/jobs", true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      if (ownerKey) xhr.setRequestHeader("X-Owner-Key", ownerKey);
+      xhr.timeout = 90000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        activeXhr = null;
+        var resData = parseJsonSafe(xhr.responseText);
+        if (xhr.status < 200 || xhr.status >= 300 || !resData || !resData.job_id) {
+          setBusy(false);
+          var msg = (resData && resData.detail) ? resData.detail : "Could not start download. Please try again.";
+          setStatus(msg, null, true, false);
+          return;
+        }
+        setStatus("Link accepted. Reading video...", 6, false, false);
+        pollJob(resData.job_id, new Date().getTime());
+      };
+      xhr.ontimeout = function () {
+        activeXhr = null;
+        setBusy(false);
+        setStatus("Server took too long to wake up. Please tap Get Video again.", null, true, false);
+      };
+      xhr.onerror = function () {
+        activeXhr = null;
+        setBusy(false);
+        setStatus("Could not reach the server. Check your internet connection.", null, true, false);
+      };
+      xhr.send(JSON.stringify(payload));
+      return false;
+    }
+
+    btnMp4.onclick = function () { setFormat("mp4"); };
+    btnMp3.onclick = function () { setFormat("mp3"); };
+    form.onsubmit = startDownload;
+    resetBtn.onclick = function () {
+      stopPolling();
+      hide(resultBox);
+      hide(statusBox);
+      urlInput.value = "";
+      urlInput.focus();
+    };
+    ownerToggle.onclick = function () {
+      if (ownerBox.className.indexOf("hide") !== -1) show(ownerBox);
+      else hide(ownerBox);
+    };
+    ownerSave.onclick = function () {
+      var val = (ownerInput.value || "").replace(/^\\s+|\\s+$/g, "");
+      if (!val) {
+        ownerState.className = "owner-state";
+        ownerState.innerHTML = "Enter a key first.";
+        return;
+      }
+      ownerKey = val;
+      writeStoredKey(val);
+      ownerState.className = "owner-state on";
+      ownerState.innerHTML = "Checking key...";
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", API_BASE + "/api/owner/verify?_t=" + new Date().getTime(), true);
+      xhr.setRequestHeader("X-Owner-Key", val);
+      xhr.timeout = 30000;
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          ownerState.className = "owner-state on";
+          ownerState.innerHTML = "Owner mode active (unlimited)";
+        } else if (xhr.status === 401) {
+          ownerKey = "";
+          writeStoredKey("");
+          ownerState.className = "owner-state";
+          ownerState.innerHTML = "Invalid owner key.";
+        } else {
+          ownerState.className = "owner-state";
+          ownerState.innerHTML = "Key saved locally (server unreachable right now).";
+        }
+      };
+      xhr.send(null);
+    };
+    ownerClear.onclick = function () {
+      ownerKey = "";
+      writeStoredKey("");
+      ownerInput.value = "";
+      ownerState.className = "owner-state";
+      ownerState.innerHTML = "Standard limit: 5 downloads per IP / 24h";
+    };
+  })();
+  </script>
+</body>
+</html>
+`;
+}
+
 function buildSitemap() {
-  const urls = PAGES.map(
-    (p) => `  <url>
+  const entries = [
+    ...PAGES.map((p) => ({ path: p.path, changefreq: p.changefreq, priority: p.priority })),
+    { path: "/lite/", changefreq: "monthly", priority: "0.7" },
+  ];
+  const urls = entries
+    .map(
+      (p) => `  <url>
     <loc>${absUrl(p.path)}</loc>
     <lastmod>${SITE.lastmod}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
     <priority>${p.priority}</priority>
   </url>`
-  ).join("\n");
+    )
+    .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
@@ -615,12 +1363,14 @@ async function main() {
     await mkdir(path.dirname(dest), { recursive: true });
     await writeFile(dest, renderPage(page, inlineCss), "utf8");
   }
+  await mkdir(path.join(OUT_DIR, "lite"), { recursive: true });
+  await writeFile(path.join(OUT_DIR, "lite/index.html"), buildLitePage(), "utf8");
   await writeFile(path.join(OUT_DIR, "sitemap.xml"), buildSitemap(), "utf8");
   await writeFile(path.join(OUT_DIR, "robots.txt"), buildRobots(), "utf8");
   await writeFile(path.join(OUT_DIR, "manifest.json"), buildManifest(), "utf8");
   await writeFile(path.join(OUT_DIR, "sw.js"), buildServiceWorker(), "utf8");
   await writeFile(path.join(OUT_DIR, "bulk.html"), buildLegacyBulkRedirect(), "utf8");
-  console.log(`Generated ${PAGES.length} SEO pages, sitemap.xml, robots.txt, manifest.json, sw.js, and bulk.html for ${absUrl("/")}`);
+  console.log(`Generated ${PAGES.length} SEO pages + /lite/, sitemap.xml, robots.txt, manifest.json, sw.js, and bulk.html for ${absUrl("/")}`);
 }
 
 main().catch((err) => {
