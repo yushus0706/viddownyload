@@ -476,7 +476,7 @@ function buildLitePage() {
         name: "How do I save the video on iPhone 6 (iOS 12.5.8)?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "After fetching, tap Open Video and use Share > Save to Files, or open this page inside Documents by Readdle (free browser with a download manager) and tap Download File.",
+          text: "On older browsers that open MP4 videos fullscreen instead of saving them, use a browser app with a built-in download manager such as Documents by Readdle.",
         },
       },
     ],
@@ -830,7 +830,7 @@ function buildLitePage() {
 
   <div class="wrap">
     <h1>Simple video downloader</h1>
-    <p class="lead">One link bar for YouTube, Instagram, X, Pinterest, TikTok, Facebook, Reddit, and more. Built for iPhone 6 (iOS 12.5.8 Safari) and older phones.</p>
+    <p class="lead">Paste any public link to download MP4 video or MP3 audio.</p>
 
     <div class="card">
       <form id="lite-form" action="#" novalidate>
@@ -859,12 +859,7 @@ function buildLitePage() {
       <div id="result-box" class="result-box hide">
         <p id="result-title" class="result-title">Your file is ready</p>
         <a id="download-link" class="primary-btn" href="#">Download File</a>
-        <a id="open-link" class="secondary-btn" href="#">Open Video (iOS 12 Save)</a>
-        <div class="ios-tip" id="ios-tip">
-          <strong>On iPhone 6 / iOS 12.5.8 Safari:</strong> Safari 12 has no built-in Downloads folder.
-          Tap <strong>Open Video</strong>, then tap the <strong>Share</strong> icon and choose <strong>Save to Files</strong>.
-          To save straight to your phone/Camera Roll, open this page in the free <strong>Documents by Readdle</strong> browser and tap <strong>Download File</strong>.
-        </div>
+        <a id="open-link" class="secondary-btn" href="#">Open Video</a>
         <button type="button" id="reset-btn" class="reset-btn">Download another link</button>
       </div>
 
@@ -881,16 +876,7 @@ function buildLitePage() {
         </div>
       </div>
 
-      <p class="trust">Private &amp; safe · No login, no tracking, no popups. MP4s use H.264 + AAC (up to 720p) for smooth playback on older phones.</p>
-    </div>
-
-    <div class="help">
-      <h2>How to save on iPhone 6 (iOS 12.5.8)</h2>
-      <ol>
-        <li>Tap the link box above and choose <strong>Paste</strong>.</li>
-        <li>Tap <strong>Get Video</strong> and wait for it to reach 100%.</li>
-        <li>Tap <strong>Open Video</strong> (then <strong>Share &rarr; Save to Files</strong>), or use <strong>Documents by Readdle</strong> and tap <strong>Download File</strong>.</li>
-      </ol>
+      <p class="trust">Private &amp; safe · No login, no tracking, no popups.</p>
     </div>
 
     <div class="footer">
@@ -921,7 +907,6 @@ function buildLitePage() {
     var resultTitle = document.getElementById("result-title");
     var downloadLink = document.getElementById("download-link");
     var openLink = document.getElementById("open-link");
-    var iosTip = document.getElementById("ios-tip");
     var resetBtn = document.getElementById("reset-btn");
     var ownerToggle = document.getElementById("owner-toggle");
     var ownerBox = document.getElementById("owner-box");
@@ -1055,9 +1040,7 @@ function buildLitePage() {
           downloadLink.href = fileUrl;
           downloadLink.innerHTML = selectedFormat === "mp3" ? "Download MP3 File" : "Download MP4 File";
           openLink.href = fileUrl + "?inline=1";
-          openLink.innerHTML = selectedFormat === "mp3" ? "Open Audio (iOS 12 Save)" : "Open Video (iOS 12 Save)";
-          if (selectedFormat === "mp3") hide(iosTip);
-          else show(iosTip);
+          openLink.innerHTML = selectedFormat === "mp3" ? "Open Audio" : "Open Video";
           show(resultBox);
           return;
         }
